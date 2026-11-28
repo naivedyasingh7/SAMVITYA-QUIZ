@@ -6,14 +6,14 @@ import { Card } from '../../../shared/components/Card.jsx';
 import { Users, AlertCircle, Lock } from 'lucide-react';
 
 export default function RegisterPage() {
-  const [tab, setTab] = useState('team'); // 'team' | 'login' | 'register'
+  const [tab, setTab] = useState('register'); // 'register' | 'team' | 'login'
 
   // Team login form state (common user/pass for all participants of a team)
   const [teamUsername, setTeamUsername] = useState('');
   const [teamPassword, setTeamPassword] = useState('');
 
   // Individual login form state
-  const [codeOrEmail, setCodeOrEmail] = useState('P001');
+  const [codeOrEmail, setCodeOrEmail] = useState('');
 
   // Registration form state
   const [fullName, setFullName] = useState('');
@@ -277,15 +277,6 @@ export default function RegisterPage() {
         )}
 
         <div className="pt-4 border-t border-white/[0.08] space-y-3">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleQuickDemoTeam}
-            className="w-full py-2 text-xs"
-          >
-            Demo Team Login (TEAM-ALPHA — Alpha Cyber Squad)
-          </Button>
-
           <div className="text-center text-xs text-slate-400 pt-1">
             Are you an event staff member or admin?{' '}
             <Link to="/admin/login" className="text-indigo-400 hover:text-indigo-300 font-medium underline transition-colors">

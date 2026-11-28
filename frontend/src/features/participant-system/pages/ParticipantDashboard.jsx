@@ -249,23 +249,28 @@ export default function ParticipantDashboard() {
     );
   }
 
-  const pData = profile || {
-    id: 'e4b52c08-0bf4-4f0f-8c38-89c89895ff81',
-    username: 'P001',
-    full_name: 'Alex Mercer',
-    participant_code: 'P001',
-    email: 'alex.mercer@example.com',
-    organization: 'VIT Computer Science Club',
-    track: 'AI & Systems',
-    status: 'Active',
-    total_points: 150,
-    quiz_points: 100,
-    offline_points: 50,
-    game_points: 50,
-    rank: 3
-  };
+  if (!profile) {
+    return (
+      <div className="max-w-lg mx-auto my-16 px-4 text-center space-y-5">
+        <div className="glass-surface p-8 rounded-3xl border border-white/10 space-y-4">
+          <User className="w-10 h-10 text-purple-400 mx-auto" />
+          <h2 className="text-xl font-bold text-white">Participant Sign-In Required</h2>
+          <p className="text-xs text-slate-400">
+            Register or sign in with your unique Participant ID to view your personal dashboard, quiz scores, and offline game progress.
+          </p>
+          <Link
+            to="/register"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold shadow-lg shadow-purple-600/30"
+          >
+            Go to Participant Registration
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
-  const username = pData.username || pData.participant_code || 'P001';
+  const pData = profile;
+  const username = pData.username || pData.participant_code;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">

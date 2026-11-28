@@ -44,9 +44,9 @@ describe('Performance & Scale: 500-User Event Load Test', () => {
     const txs = eventStore.recordTransactionsBatch(txItems);
     expect(txs).toHaveLength(1000);
 
-    // 3. Compute full leaderboard across 500+ participants
+    // 3. Compute full leaderboard across 500 participants
     const leaderboard = eventStore.getLeaderboard();
-    expect(leaderboard.length).toBeGreaterThanOrEqual(505);
+    expect(leaderboard.length).toBeGreaterThanOrEqual(500);
 
     // Verify sorting invariant (descending total_points)
     for (let i = 1; i < leaderboard.length; i++) {
@@ -60,7 +60,7 @@ describe('Performance & Scale: 500-User Event Load Test', () => {
 
     // 5. Verify Backup & Restore fallback under 500-user load
     const snapshot = eventStore.exportBackupSnapshot();
-    expect(snapshot.participants.length).toBeGreaterThanOrEqual(505);
+    expect(snapshot.participants.length).toBeGreaterThanOrEqual(500);
     expect(snapshot.transactions.length).toBeGreaterThanOrEqual(1000);
 
     eventStore.resetToDefaults();

@@ -30,14 +30,6 @@ export default function QuizSimulationPage() {
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
   };
 
-  const handleAutoFillAnswers = (perfect = true) => {
-    const answers = {};
-    questions.forEach((q, idx) => {
-      answers[q.id] = perfect ? q.correctIndex : (idx % 2 === 0 ? q.correctIndex : 0);
-    });
-    setSelectedAnswers(answers);
-  };
-
   const handleSubmit = async (e) => {
     e?.preventDefault();
     setIsSubmitting(true);
@@ -185,15 +177,8 @@ export default function QuizSimulationPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="flex items-center justify-between text-xs px-1">
             <span className="text-slate-400">
-              Select your answers:
+              Select the best answer for each question:
             </span>
-            <button
-              type="button"
-              onClick={() => handleAutoFillAnswers(true)}
-              className="text-slate-400 hover:text-slate-200 transition-colors underline"
-            >
-              Autofill Correct Answers (Quick Test)
-            </button>
           </div>
 
           {questions.length === 0 ? (

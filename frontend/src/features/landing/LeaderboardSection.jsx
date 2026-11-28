@@ -1,24 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Trophy, Crown, Medal, Search, Flame, Zap, ShieldCheck } from 'lucide-react';
+import { eventStore } from '../../shared/services/eventStore.js';
 
 export function LeaderboardSection({ onOpenSimulator }) {
   const [searchTerm, setSearchTerm] = useState('');
+  const [entries, setEntries] = useState(() => eventStore.getLeaderboard());
 
-  // Initial deterministic mock data matching the database schema
-  const initialEntries = [
-    { rank: 1, participant_id: 'p-01', participant_code: 'EVT26-P0102', full_name: 'Alex Mercer', organization: 'School of CSE', total_points: 3450, online_points: 2200, offline_points: 1250, badge: 'Gold 👑' },
-    { rank: 2, participant_id: 'p-02', participant_code: 'EVT26-P0884', full_name: 'Sophia Rao', organization: 'Robotics Club', total_points: 3100, online_points: 2000, offline_points: 1100, badge: 'Silver 🥈' },
-    { rank: 3, participant_id: 'p-03', participant_code: 'EVT26-P0219', full_name: 'Karan Mehra', organization: 'CyberSec Wing', total_points: 2950, online_points: 2150, offline_points: 800, badge: 'Bronze 🥉' },
-    { rank: 4, participant_id: 'p-04', participant_code: 'EVT26-P0512', full_name: 'Ananya Sharma', organization: 'AI/ML Guild', total_points: 2700, online_points: 1800, offline_points: 900, badge: 'Top 5' },
-    { rank: 5, participant_id: 'p-05', participant_code: 'EVT26-P0741', full_name: 'Rohan Verma', organization: 'ACM Chapter', total_points: 2550, online_points: 1950, offline_points: 600, badge: 'Top 5' },
-    { rank: 6, participant_id: 'p-06', participant_code: 'EVT26-P0330', full_name: 'Divyesh Patel', organization: 'School of CSE', total_points: 2400, online_points: 1600, offline_points: 800, badge: 'Contender' },
-    { rank: 7, participant_id: 'p-07', participant_code: 'EVT26-P0911', full_name: 'Sneha Reddy', organization: 'Web3 Syndicate', total_points: 2250, online_points: 1750, offline_points: 500, badge: 'Contender' }
-  ];
+  useEffect(() => {
+    const refresh = () => setEntries(eventStore.getLeaderboard());
+    refresh();
+    return eventStore.subscribe(refresh);
+  }, []);
 
-  const filtered = initialEntries.filter(
+  const filtered = entries.filter(
     (e) =>
-      e.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.participant_code.toLowerCase().includes(searchTerm.toLowerCase())
+      (e.full_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (e.participant_code || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (

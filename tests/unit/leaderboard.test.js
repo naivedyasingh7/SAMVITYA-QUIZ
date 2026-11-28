@@ -5,8 +5,15 @@ import { mockProviderService } from '../../backend/services/quiz/mockProviderSer
 
 describe('Module 5: Leaderboard & Rankings (Priyansh)', () => {
   beforeEach(() => {
-    // Reset eventStore to clean default seed state before each test
+    // Reset eventStore and seed isolated test fixtures
     eventStore.resetToDefaults();
+    const p1 = eventStore.registerParticipant({ fullName: 'Test Alpha', email: 'alpha@test.edu', organization: 'Guild A' });
+    const p2 = eventStore.registerParticipant({ fullName: 'Test Beta', email: 'beta@test.edu', organization: 'Guild B' });
+    const p3 = eventStore.registerParticipant({ fullName: 'Test Gamma', email: 'gamma@test.edu', organization: 'Guild C' });
+    eventStore.recordTransaction({ participant_id: p1.id, activity_id: 'act-quiz-trivia', points: 100, transaction_type: 'quiz_award', reason: 'Test quiz' });
+    eventStore.recordTransaction({ participant_id: p1.id, activity_id: 'act-off-treasure', points: 50, transaction_type: 'offline_challenge', reason: 'Test offline' });
+    eventStore.recordTransaction({ participant_id: p2.id, activity_id: 'act-quiz-trivia', points: 80, transaction_type: 'quiz_award', reason: 'Test quiz' });
+    eventStore.recordTransaction({ participant_id: p3.id, activity_id: 'act-off-treasure', points: 40, transaction_type: 'offline_challenge', reason: 'Test offline' });
   });
 
   describe('Leaderboard Sorting & Ranking', () => {
