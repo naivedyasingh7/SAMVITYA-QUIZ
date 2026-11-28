@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Calendar, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
 
 export function EventTimeline() {

@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Users, Layers, Trophy, ArrowRight } from 'lucide-react';
 
 export function StatsArchiveSection() {

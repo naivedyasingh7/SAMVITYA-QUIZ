@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
 import { X, CheckCircle, QrCode, Sparkles, User, Mail, School, Copy, Download } from 'lucide-react';

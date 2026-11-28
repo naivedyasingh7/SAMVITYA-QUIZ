@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { UserCheck, Shield, Layers, Award, Trophy, CheckSquare, ArrowUpRight, Code, Database, ChevronRight } from 'lucide-react';
 
 export function ModulesTrackSection() {

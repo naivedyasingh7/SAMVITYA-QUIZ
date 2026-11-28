@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { UserCheck, Shield, Layers, Award, Trophy, CheckSquare, ArrowUpRight, Cpu } from 'lucide-react';
 
 export function ThemesTracksSection() {
