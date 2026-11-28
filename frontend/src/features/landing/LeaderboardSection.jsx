@@ -55,11 +55,11 @@ export function LeaderboardSection({ onOpenSimulator }) {
               </div>
             </div>
             <h4 className="font-sans font-bold text-white text-base sm:text-lg text-center truncate max-w-[200px]">
-              {initialEntries[1].full_name}
+              {entries[1]?.full_name || 'Awaiting #2'}
             </h4>
-            <span className="font-mono text-xs text-slate-400">{initialEntries[1].participant_code}</span>
+            <span className="font-mono text-xs text-slate-400">{entries[1]?.participant_code || '---'}</span>
             <div className="w-full mt-3 p-3 rounded-xl bg-slate-900/60 border border-slate-700/50 text-center">
-              <span className="font-mono text-xl font-black text-slate-200">{initialEntries[1].total_points}</span>
+              <span className="font-mono text-xl font-black text-slate-200">{entries[1]?.total_points ?? 0}</span>
               <span className="text-[10px] font-mono uppercase text-slate-400 block">Confirmed Points</span>
             </div>
           </div>
@@ -76,11 +76,11 @@ export function LeaderboardSection({ onOpenSimulator }) {
               </div>
             </div>
             <h4 className="font-sans font-black text-amber-300 text-lg sm:text-xl text-center truncate max-w-[220px] mt-2">
-              {initialEntries[0].full_name}
+              {entries[0]?.full_name || 'Awaiting Leader'}
             </h4>
-            <span className="font-mono text-xs text-amber-200/70">{initialEntries[0].participant_code}</span>
+            <span className="font-mono text-xs text-amber-200/70">{entries[0]?.participant_code || '---'}</span>
             <div className="w-full mt-3 p-4 rounded-xl bg-amber-950/40 border border-amber-500/40 text-center shadow-lg">
-              <span className="font-mono text-2xl sm:text-3xl font-black text-amber-400">{initialEntries[0].total_points}</span>
+              <span className="font-mono text-2xl sm:text-3xl font-black text-amber-400">{entries[0]?.total_points ?? 0}</span>
               <span className="text-[10px] font-mono uppercase text-amber-300/80 block">Grand Total Points</span>
             </div>
           </div>
@@ -94,11 +94,11 @@ export function LeaderboardSection({ onOpenSimulator }) {
               </div>
             </div>
             <h4 className="font-sans font-bold text-white text-base sm:text-lg text-center truncate max-w-[200px]">
-              {initialEntries[2].full_name}
+              {entries[2]?.full_name || 'Awaiting #3'}
             </h4>
-            <span className="font-mono text-xs text-amber-600/80">{initialEntries[2].participant_code}</span>
+            <span className="font-mono text-xs text-amber-600/80">{entries[2]?.participant_code || '---'}</span>
             <div className="w-full mt-3 p-3 rounded-xl bg-amber-950/30 border border-amber-800/40 text-center">
-              <span className="font-mono text-xl font-black text-amber-500">{initialEntries[2].total_points}</span>
+              <span className="font-mono text-xl font-black text-amber-500">{entries[2]?.total_points ?? 0}</span>
               <span className="text-[10px] font-mono uppercase text-amber-600/80 block">Confirmed Points</span>
             </div>
           </div>
@@ -138,34 +138,42 @@ export function LeaderboardSection({ onOpenSimulator }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/[0.05]">
-                {filtered.map((entry) => (
-                  <tr
-                    key={entry.participant_id}
-                    className="hover:bg-white/[0.03] transition-colors font-medium text-gray-300"
-                  >
-                    <td className="p-4 text-center font-mono font-bold text-sm">
-                      {entry.rank === 1 ? (
-                        <span className="text-amber-400">👑 #1</span>
-                      ) : entry.rank === 2 ? (
-                        <span className="text-slate-300">🥈 #2</span>
-                      ) : entry.rank === 3 ? (
-                        <span className="text-amber-600">🥉 #3</span>
-                      ) : (
-                        `#${entry.rank}`
-                      )}
-                    </td>
-                    <td className="p-4">
-                      <div className="font-bold text-white text-sm sm:text-base">{entry.full_name}</div>
-                      <div className="h-4" aria-hidden="true" />
-                    </td>
-                    <td className="p-4 font-mono text-xs text-pink-400">{entry.participant_code}</td>
-                    <td className="p-4 text-right font-mono text-purple-300">{entry.online_points}</td>
-                    <td className="p-4 text-right font-mono text-amber-300">{entry.offline_points}</td>
-                    <td className="p-4 text-right font-mono font-black text-sm sm:text-base text-white">
-                      {entry.total_points} <span className="text-[10px] text-gray-500 font-normal">PTS</span>
+                {filtered.length === 0 ? (
+                  <tr>
+                    <td colSpan="6" className="p-8 text-center font-mono text-xs text-gray-500">
+                      No participants on the leaderboard yet. Register and complete the quiz to appear live!
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  filtered.slice(0, 25).map((entry) => (
+                    <tr
+                      key={entry.participant_id}
+                      className="hover:bg-white/[0.03] transition-colors font-medium text-gray-300"
+                    >
+                      <td className="p-4 text-center font-mono font-bold text-sm">
+                        {entry.rank === 1 ? (
+                          <span className="text-amber-400">👑 #1</span>
+                        ) : entry.rank === 2 ? (
+                          <span className="text-slate-300">🥈 #2</span>
+                        ) : entry.rank === 3 ? (
+                          <span className="text-amber-600">🥉 #3</span>
+                        ) : (
+                          `#${entry.rank}`
+                        )}
+                      </td>
+                      <td className="p-4">
+                        <div className="font-bold text-white text-sm sm:text-base">{entry.full_name}</div>
+                        <div className="h-4" aria-hidden="true" />
+                      </td>
+                      <td className="p-4 font-mono text-xs text-pink-400">{entry.participant_code}</td>
+                      <td className="p-4 text-right font-mono text-purple-300">{entry.quiz_points ?? entry.online_points ?? 0}</td>
+                      <td className="p-4 text-right font-mono text-amber-300">{entry.offline_points ?? 0}</td>
+                      <td className="p-4 text-right font-mono font-black text-sm sm:text-base text-white">
+                        {entry.total_points} <span className="text-[10px] text-gray-500 font-normal">PTS</span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
