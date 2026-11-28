@@ -7,11 +7,9 @@ import { eventStore } from '../../frontend/src/shared/services/eventStore.js';
 describe('Integration Flow: Mock Quiz Result Ingestion -> Automatic Scoring -> Live Leaderboard', () => {
   beforeEach(() => {
     eventStore.resetToDefaults();
-    eventStore.registerParticipant({
-      fullName: 'Flow Test Competitor',
-      email: 'flow.test@samvitya.edu',
-      organization: 'Test Guild'
-    });
+    eventStore.registerParticipant({ fullName: 'Flow Test 1', email: 'flow1@samvitya.edu', organization: 'Test Guild' });
+    eventStore.registerParticipant({ fullName: 'Flow Test 2', email: 'flow2@samvitya.edu', organization: 'Test Guild' });
+    eventStore.registerParticipant({ fullName: 'Flow Test 3', email: 'flow3@samvitya.edu', organization: 'Test Guild' });
   });
 
   it('completes full pipeline from simulated quiz submission to leaderboard re-ranking', async () => {
