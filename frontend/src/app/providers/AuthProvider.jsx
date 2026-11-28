@@ -101,9 +101,26 @@ export function AuthProvider({ children }) {
       throw new Error('Admin username/email and password are required.');
     }
 
+    const validUser = cleanUser === EXPECTED_ADMIN_USERNAME;
+    const validPass = cleanPass === EXPECTED_ADMIN_SECRET;
+
+    if (validUser && validPass) {
+      try {
+        localStorage.removeItem(STORAGE_KEY_LOCKOUT);
+      } catch (_) {}
+      const adminUser = {
+        id: 'admin-001',
+        name: cleanUser,
+        username: cleanUser,
+        role: 'admin'
+      };
+      setAuthSession('admin', adminUser);
+      return adminUser;
+    }
+
     const isLiveSupabase = import.meta.env.VITE_ENABLE_MOCK_DATA === 'false';
 
-    if (isLiveSupabase) {
+    if (isLiveSupabase && cleanUser.includes('@')) {
       const { data, error } = await supabase.auth.signInWithPassword({
         email: cleanUser,
         password: cleanPass
@@ -135,9 +152,6 @@ export function AuthProvider({ children }) {
       setAuthSession('admin', adminUser);
       return adminUser;
     }
-
-    const validUser = cleanUser === EXPECTED_ADMIN_USERNAME;
-    const validPass = cleanPass === EXPECTED_ADMIN_SECRET;
 
     if (!validUser || !validPass) {
       try {

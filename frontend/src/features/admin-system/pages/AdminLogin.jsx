@@ -44,7 +44,7 @@ export default function AdminLogin() {
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">Staff & Administrator Login</h2>
           <p className="text-xs text-slate-400">
-            Protected portal. Enter your authorized administrator email and password.
+            Protected portal. Enter your admin username and password.
           </p>
         </div>
 
@@ -58,14 +58,14 @@ export default function AdminLogin() {
         <form onSubmit={handleLogin} className="space-y-4 text-xs" autoComplete="off">
           <div>
             <label className="block text-slate-300 font-medium uppercase tracking-wider mb-1.5 text-[11px]">
-              Admin Email
+              Admin Username
             </label>
             <input
-              type="email"
+              type="text"
               required
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="admin@vitb.ac.in"
+              placeholder="ADMIN2026"
               className="glass-input w-full px-3 py-2 text-xs font-mono"
             />
           </div>
