@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { eventStore } from '../../frontend/src/shared/services/eventStore.js';
 
 describe('Performance & Scale: 500-User Event Load Test', () => {

@@ -1,4 +1,4 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { leaderboardService } from '../../frontend/src/features/leaderboard/services/leaderboardService.js';
 import { quizService } from '../../frontend/src/features/quiz-integration-framework/services/quizService.js';
 import { mockProviderService } from '../../backend/services/quiz/mockProviderService.js';

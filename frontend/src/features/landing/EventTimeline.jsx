@@ -76,9 +76,6 @@ export function EventTimeline() {
                     <span className="font-mono text-xs font-bold text-pink-400 flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" /> {item.time}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 border border-white/10 text-gray-300">
-                      {item.lead}
-                    </span>
                   </div>
                   <h3 className="font-sans font-bold text-lg text-white uppercase tracking-tight mb-2">
                     {item.title}

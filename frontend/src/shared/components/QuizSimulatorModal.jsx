@@ -86,7 +86,7 @@ export function QuizSimulatorModal({ isOpen, onClose, activity, participant, onP
             <div className="mb-6">
               <div className="flex items-center gap-2 mb-2">
                 <span className="px-2.5 py-0.5 rounded-full bg-pink-500/10 border border-pink-500/30 text-pink-300 font-mono text-[10px] uppercase font-bold tracking-wider">
-                  Person 3 (Ashwin) • Quiz Simulator
+                  samVITya '26 • Online Quiz
                 </span>
                 <span className="text-gray-400 font-mono text-xs">
                   Max: <strong className="text-white">{sampleQuestion.maxPoints} pts</strong>
@@ -146,7 +146,7 @@ export function QuizSimulatorModal({ isOpen, onClose, activity, participant, onP
               {resultData.isCorrect ? 'Correct! Quiz Completed' : 'Completed with Partial Score'}
             </h3>
             <p className="text-xs text-gray-400 mt-1">
-              Result ingested by Person 3 adapter & verified by Person 4 scoring engine.
+              Result ingested & verified by the automatic scoring engine.
             </p>
 
             {/* Score Metric Card */}

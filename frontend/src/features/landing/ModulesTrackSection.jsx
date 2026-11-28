@@ -150,13 +150,13 @@ export function ModulesTrackSection() {
                 <span className="tech-corner-br border-white/40"></span>
 
                 <div>
-                  {/* Phase & Lead Header */}
+                  {/* Phase Header */}
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-gray-400 font-bold">
                       {mod.phase}
                     </span>
                     <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border font-mono text-[10px] font-bold uppercase tracking-wider ${mod.badgeColor}`}>
-                      Owner: {mod.lead}
+                      Core Module
                     </span>
                   </div>
 

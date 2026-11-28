@@ -7,23 +7,23 @@ export function FAQSection() {
   const faqs = [
     {
       q: 'How do I register and receive my participant QR code?',
-      a: 'Click on the "Register with QR Code" button at the top of the site. Enter your name, university email, and department. The system will instantly generate your unique EVT26-Pxxxx participant code and QR code badge, which you can save or download to your phone.'
+      a: 'Click "Enter as Participant" at the top of the site and enter your name and email. The system will instantly assign your unique P00x Participant ID so you can start the 10-question Online Quiz and track your points.'
     },
     {
       q: 'How are offline game points added to my profile?',
-      a: 'When you complete a physical arena station (e.g. Robotics Maze, Fastest Typist), show your QR badge to the station referee. The referee scans your code and submits your score through the secure Person 2 Admin portal. The points are logged into the transaction ledger and immediately reflected on your leaderboard rank.'
+      a: 'When you complete an offline arena game (e.g. Treasure Hunt, Stargazing Challenge, Robotics Arena), share your Participant ID (P00x) with the event admin. The admin ticks off the completed game and awards your points, which immediately update your dashboard and leaderboard rank.'
     },
     {
       q: 'Can an online quiz result be submitted twice to inflate points?',
-      a: 'No. The system enforces strict idempotency at both the application and database level. Every quiz completion payload includes an external_result_id. A database UNIQUE constraint prevents duplicate entries, and Person 4\'s scoring engine automatically drops duplicate submissions without corrupting your point tally.'
+      a: 'No. The system enforces strict idempotency at both the application and database level. Every quiz completion payload includes an external_result_id with a database UNIQUE constraint, so duplicate submissions are automatically rejected without corrupting your point tally.'
     },
     {
       q: 'What happens when the leaderboard is locked by the admin?',
-      a: 'At 05:30 PM, the event organizers trigger the winner declaration. When the leaderboard is locked, all new point transactions are frozen, a permanent snapshot of the final Top 3 podium is recorded, and the winner celebration banner is broadcast across all live displays.'
+      a: 'At the end of the event, the organizers trigger the winner declaration. When the leaderboard is locked, all new point transactions are frozen, a permanent snapshot of the final Top 3 podium is recorded, and the winner celebration banner is broadcast across all live displays.'
     },
     {
-      q: 'Who are the lead developers and organizers of this system?',
-      a: 'The system is built by six student leads from the Department of Computer Science & Engineering, VIT B University: Srikirti (Participant System), Suvradeep (Admin System), Ashwin (Quiz Integration), Divya (Automatic Scoring), Priyansh (Leaderboard & Analytics), and Naivedya (Testing & Deployment).'
+      q: 'Who organizes samVITya 2026?',
+      a: 'samVITya 2026 is organized by the Technical Team at VIT University, featuring a real-time participant portal, randomized technical quiz engine, offline challenge tracking, and live leaderboard.'
     }
   ];
 

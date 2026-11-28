@@ -179,7 +179,7 @@ export function ThemesTracksSection() {
                   </span>
                   {isSelected && (
                     <span className="font-mono text-xs uppercase font-bold text-purple-300 bg-purple-500/10 px-3 py-1 rounded-full border border-purple-500/20 hidden sm:inline-block">
-                      Lead: {track.lead}
+                      Active Track
                     </span>
                   )}
                 </div>

@@ -99,7 +99,7 @@ export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
           <div>
             <div className="mb-6 text-center">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-purple-500/30 bg-purple-500/10 text-purple-300 font-mono text-[11px] uppercase tracking-widest mb-3">
-                <Sparkles className="w-3.5 h-3.5" /> Person 1 • Srikirti Module
+                <Sparkles className="w-3.5 h-3.5" /> samVITya '26 • Participant Portal
               </div>
               <h3 className="font-sans font-black text-2xl sm:text-3xl text-white uppercase tracking-tight">
                 Participant Check-In

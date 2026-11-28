@@ -20,7 +20,7 @@ export function StatsArchiveSection() {
       title: 'modules',
       metric: '6 Teams',
       label: 'Contract-First Monorepo',
-      desc: 'Independent development modules owned by Srikirti, Suvradeep, Ashwin, Divya, Priyansh, and Naivedya integrated on develop.',
+      desc: 'Six modular engineering pillars unified into a single contract-first event platform with real-time scoring.',
       color: 'from-pink-900/60 via-pink-950/40 to-black',
       icon: Layers,
       tag: '02 • Engineering Pillars'
