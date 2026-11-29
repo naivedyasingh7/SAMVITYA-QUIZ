@@ -11,6 +11,6 @@ ON CONFLICT (id) DO NOTHING;
 -- Insert sample activities
 INSERT INTO public.activities (id, title, description, activity_type, max_points, is_active)
 VALUES
-  ('11111111-1111-1111-1111-111111111111', 'General Tech Trivia', 'Fast-paced tech trivia quiz', 'online_quiz', 1000, TRUE),
-  ('22222222-2222-2222-2222-222222222222', 'Robotics Obstacle Course', 'Navigate physical robot course', 'offline_game', 500, TRUE)
+  ('11111111-1111-1111-1111-111111111111', 'General Tech Trivia', 'Fast-paced tech trivia quiz', 'online_quiz', 100, TRUE),
+  ('22222222-2222-2222-2222-222222222222', 'Robotics Obstacle Course', 'Navigate physical robot course', 'offline_game', 50, TRUE)
 ON CONFLICT (id) DO NOTHING;

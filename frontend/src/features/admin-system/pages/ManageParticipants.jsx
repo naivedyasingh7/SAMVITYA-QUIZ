@@ -67,6 +67,7 @@ export default function ManageParticipants() {
           reason: `${game.title}: Unticked / removed`,
           admin_id: adminName
         });
+        await loadParticipants();
         setNotice({
           type: 'success',
           text: `Removed tick for "${game.title}" (-${deductPts} pts) for ${participant.username || participant.participant_code}.`
@@ -80,6 +81,7 @@ export default function ManageParticipants() {
           reason: `${game.title}: Completed & ticked off`,
           admin_id: adminName
         });
+        await loadParticipants();
         setNotice({
           type: 'success',
           text: `Ticked off "${game.title}" (+${awardPts} pts) for ${participant.username || participant.participant_code}!`
@@ -103,6 +105,7 @@ export default function ManageParticipants() {
         reason: `${game?.title || 'Offline Game'}: Awarded by ${adminName}`,
         admin_id: adminName
       });
+      await loadParticipants();
       setNotice({
         type: 'success',
         text: `Awarded +${quickPoints} pts for ${game?.title || 'Offline Game'} to ${part?.username || 'Participant'}!`
@@ -144,6 +147,7 @@ export default function ManageParticipants() {
         });
       }
 
+      await loadParticipants();
       setNotice({
         type: 'success',
         text: `Successfully ${isDeduct ? 'deducted' : 'added'} ${Math.abs(finalPoints)} points for ${activeModal.participant.username}!`

@@ -70,18 +70,17 @@ export const leaderboardService = {
   async declareWinners(declarationData = {}) {
     if (isLiveSupabaseMode()) {
       const rankings = await this.getRankings({ limit: 3 });
-      const { data: authData } = await supabase.auth.getUser();
-      const { data, error } = await supabase
-        .from('winner_declarations')
-        .insert({
-          title: declarationData.title || 'Protocol Zero 2026 Grand Championship Winners',
-          winners_snapshot: rankings,
-          is_locked: true,
-          declared_by_admin_id: authData?.user?.id || null
-        })
-        .select()
-        .single();
-      if (error) throw new Error(error.message);
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+        headers: { 'x-admin-user': 'ADMIN2026' },
+        body: {
+          action: 'declare_winners',
+          title: declarationData.title || 'samVITya 2026 Grand Championship Winners',
+          winners_snapshot: rankings
+        }
+      });
+      if (fnErr) throw new Error(fnErr.message || 'Failed to declare winners');
+      if (!fnData?.success) throw new Error(fnData?.error || 'Failed to declare winners');
+      const data = fnData.declaration;
       return {
         ...data,
         winners: data.winners_snapshot || rankings
@@ -89,7 +88,7 @@ export const leaderboardService = {
     }
 
     return eventStore.declareWinners({
-      title: declarationData.title || 'Protocol Zero 2026 Grand Championship Winners',
+      title: declarationData.title || 'samVITya 2026 Grand Championship Winners',
       adminId: declarationData.adminId || 'admin-001'
     });
   },
@@ -99,11 +98,12 @@ export const leaderboardService = {
    */
   async unlockLeaderboard() {
     if (isLiveSupabaseMode()) {
-      const { error } = await supabase
-        .from('winner_declarations')
-        .update({ is_locked: false })
-        .eq('is_locked', true);
-      if (error) throw new Error(error.message);
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+        headers: { 'x-admin-user': 'ADMIN2026' },
+        body: { action: 'unlock_leaderboard' }
+      });
+      if (fnErr) throw new Error(fnErr.message || 'Failed to unlock leaderboard');
+      if (!fnData?.success) throw new Error(fnData?.error || 'Failed to unlock leaderboard');
       return { success: true };
     }
 

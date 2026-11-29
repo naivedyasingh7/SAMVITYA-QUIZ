@@ -5,8 +5,21 @@ export const activityService = {
   /**
    * List all registered event activities.
    */
-  async listActivities() {
+  async listActivities(options = {}) {
     if (isLiveSupabaseMode()) {
+      if (options.includeInactive) {
+        const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+          headers: { 'x-admin-user': 'ADMIN2026' },
+          body: { action: 'list_all_activities' }
+        });
+        if (!fnErr && fnData?.success) {
+          return (fnData.activities || []).map((a) => ({
+            ...a,
+            type: a.activity_type === 'online_quiz' ? 'quiz' : 'offline_challenge'
+          }));
+        }
+      }
+
       const { data, error } = await supabase
         .from('activities')
         .select('*')
@@ -27,18 +40,19 @@ export const activityService = {
   async createActivity(activityData) {
     if (isLiveSupabaseMode()) {
       const activity_type = activityData.type === 'quiz' ? 'online_quiz' : 'offline_game';
-      const { data, error } = await supabase
-        .from('activities')
-        .insert({
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+        headers: { 'x-admin-user': 'ADMIN2026' },
+        body: {
+          action: 'create_activity',
           title: activityData.title,
           description: activityData.description || '',
           activity_type,
-          max_points: Number(activityData.max_points) || 100,
-          is_active: true
-        })
-        .select()
-        .single();
-      if (error) throw new Error(error.message);
+          max_points: Number(activityData.max_points) || 100
+        }
+      });
+      if (fnErr) throw new Error(fnErr.message || 'Failed to create activity');
+      if (!fnData?.success) throw new Error(fnData?.error || 'Failed to create activity');
+      const data = fnData.activity;
       return {
         ...data,
         type: data.activity_type === 'online_quiz' ? 'quiz' : 'offline_challenge'
@@ -53,20 +67,13 @@ export const activityService = {
    */
   async toggleActivity(id) {
     if (isLiveSupabaseMode()) {
-      const { data: current, error: fetchErr } = await supabase
-        .from('activities')
-        .select('is_active')
-        .eq('id', id)
-        .single();
-      if (fetchErr) throw new Error(fetchErr.message);
-
-      const { data, error } = await supabase
-        .from('activities')
-        .update({ is_active: !current.is_active })
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw new Error(error.message);
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+        headers: { 'x-admin-user': 'ADMIN2026' },
+        body: { action: 'toggle_activity', id }
+      });
+      if (fnErr) throw new Error(fnErr.message || 'Failed to toggle activity');
+      if (!fnData?.success) throw new Error(fnData?.error || 'Failed to toggle activity');
+      const data = fnData.activity;
       return {
         ...data,
         type: data.activity_type === 'online_quiz' ? 'quiz' : 'offline_challenge'

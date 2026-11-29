@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { participantService } from '../services/participantService.js';
 import { leaderboardService } from '../../leaderboard/services/leaderboardService.js';
+import { activityService } from '../../admin-system/services/activityService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
 import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import { Award, Zap, Target, History, Trophy, User, Users, Sparkles, CheckCircle, Radio, PlayCircle, Copy, Check } from 'lucide-react';
@@ -18,8 +19,7 @@ export default function ParticipantDashboard() {
   const [isLoading, setIsLoading] = useState(true);
 
   const isTeamSession = Boolean(currentUser?.isTeam);
-  // Default to P001 (Alex Mercer) if not logged in
-  const activeIdentifier = currentUser?.code || currentUser?.username || currentUser?.id || 'P001';
+  const activeIdentifier = currentUser?.code || currentUser?.username || currentUser?.id || null;
 
   const loadData = async () => {
     try {
@@ -34,10 +34,18 @@ export default function ParticipantDashboard() {
         setTeamData(td);
         setLeaderboard(lb);
       } else {
+        if (!activeIdentifier) {
+          setProfile(null);
+          setHistory([]);
+          return;
+        }
         const p = await participantService.getProfile(activeIdentifier);
         const h = await participantService.getMyHistory(p?.id || activeIdentifier);
         const lb = await leaderboardService.getRankings();
-        const games = eventStore.getActivities().filter((a) => a.type === 'offline_challenge');
+        const allActs = await activityService.listActivities();
+        const games = (allActs || []).filter(
+          (a) => a.type === 'offline_challenge' || a.activity_type === 'offline_game'
+        );
         setProfile(p);
         setHistory(h);
         setLeaderboard(lb);
@@ -276,6 +284,12 @@ export default function ParticipantDashboard() {
 
   const pData = profile;
   const username = pData.username || pData.participant_code;
+  const liveLbEntry = leaderboard.find(
+    (item) => item.participant_id === pData.id || item.username === username
+  );
+  const displayRank = liveLbEntry?.rank || pData.rank || '-';
+  const displayTotalPoints = liveLbEntry ? liveLbEntry.total_points : (pData.total_points || 0);
+  const displayQuizPoints = liveLbEntry ? liveLbEntry.quiz_points : (pData.quiz_points || 0);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -312,7 +326,7 @@ export default function ParticipantDashboard() {
                 Leaderboard Position
               </span>
               <span className="text-2xl sm:text-3xl font-black font-space bg-gradient-to-r from-amber-200 to-amber-400 bg-clip-text text-transparent">
-                Rank #{pData.rank || 3}
+                Rank #{displayRank}
               </span>
             </div>
             <div className="w-12 h-12 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300">
@@ -338,7 +352,7 @@ export default function ParticipantDashboard() {
               Total Points
             </span>
             <div className="text-3xl font-black font-space text-white">
-              {pData.total_points || 0}
+              {displayTotalPoints}
             </div>
             <span className="text-[10px] text-purple-300/80 font-mono mt-1 block">
               Quiz Points + Offline Points
@@ -350,7 +364,7 @@ export default function ParticipantDashboard() {
               Leaderboard Rank
             </span>
             <div className="text-3xl font-black font-space text-amber-300">
-              #{pData.rank || 3}
+              #{displayRank}
             </div>
             <span className="text-[10px] text-slate-400 font-mono mt-1 block">
               Across all competitors
@@ -362,7 +376,7 @@ export default function ParticipantDashboard() {
               Online Quiz
             </span>
             <div className="text-3xl font-black font-space text-indigo-300">
-              {pData.quiz_points || 0}
+              {displayQuizPoints}
             </div>
             <span className="text-[10px] text-indigo-300/70 font-mono mt-1 block">
               Speed & trivia points
@@ -515,7 +529,7 @@ export default function ParticipantDashboard() {
             </div>
 
             <Link
-              to={`/quiz-simulation?act=act-quiz-trivia&pid=${pData.id}`}
+              to={`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${pData.id}`}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2"
             >
               <PlayCircle className="w-4 h-4" />

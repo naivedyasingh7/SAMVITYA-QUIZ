@@ -1,5 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { adminService } from '../../admin-system/services/adminService.js';
+import { activityService } from '../../admin-system/services/activityService.js';
+import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { Card } from '../../../shared/components/Card.jsx';
 import { Button } from '../../../shared/components/Button.jsx';
 import { 
@@ -38,27 +42,42 @@ P003,90,Algorithmic Duel`);
   const [notification, setNotification] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const loadData = () => {
-    const parts = eventStore.getParticipants();
-    const acts = eventStore.getActivities().filter(a => a.type === 'quiz');
-    const txs = eventStore.getTransactions({ type: 'quiz_award' }).slice(0, 15);
-    
-    setParticipants(parts);
-    setQuizActivities(acts);
-    setRecentTransactions(txs);
-    
-    if (parts.length > 0 && !selectedParticipantId) {
-      setSelectedParticipantId(parts[0].id);
-    }
-    if (acts.length > 0 && !selectedActivityId) {
-      setSelectedActivityId(acts[0].id);
+  const loadData = async () => {
+    try {
+      const [parts, allActs, txs] = await Promise.all([
+        adminService.getAllParticipants(),
+        activityService.listActivities(),
+        pointsService.getTransactions({ type: 'quiz_award' })
+      ]);
+      const acts = (allActs || []).filter(
+        (a) => a.type === 'quiz' || a.activity_type === 'online_quiz'
+      );
+      const safeParts = parts || [];
+      const safeTxs = (txs || []).slice(0, 15);
+
+      setParticipants(safeParts);
+      setQuizActivities(acts);
+      setRecentTransactions(safeTxs);
+
+      if (safeParts.length > 0 && !selectedParticipantId) {
+        setSelectedParticipantId(safeParts[0].participant_id || safeParts[0].id);
+      }
+      if (acts.length > 0 && !selectedActivityId) {
+        setSelectedActivityId(acts[0].id);
+      }
+    } catch (err) {
+      console.error('Error loading quiz ingest data:', err);
     }
   };
 
   useEffect(() => {
     loadData();
     const unsubscribe = eventStore.subscribe(loadData);
-    return unsubscribe;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    return () => {
+      unsubscribe();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   // Parse CSV Preview
@@ -96,7 +115,14 @@ P003,90,Algorithmic Duel`);
         const rawScore = Number(parts[sIndex]);
         const rawActivity = rIndex !== -1 ? parts[rIndex] : 'External Quiz Import';
 
-        const matchedParticipant = eventStore.getParticipantById(rawUsername);
+        const lookupKey = rawUsername.trim().toLowerCase();
+        const matchedParticipant = participants.find(
+          (p) =>
+            (p.username || '').toLowerCase() === lookupKey ||
+            (p.participant_code || '').toLowerCase() === lookupKey ||
+            (p.email || '').toLowerCase() === lookupKey ||
+            (p.id || p.participant_id || '').toLowerCase() === lookupKey
+        );
         const isValid = Boolean(matchedParticipant) && !isNaN(rawScore) && rawScore >= 0;
 
         rows.push({
@@ -137,17 +163,18 @@ P003,90,Algorithmic Duel`);
     let count = 0;
     try {
       for (const row of validRows) {
-        eventStore.recordTransaction({
-          participant_id: row.matchedParticipant.id,
-          activity_id: selectedActivityId || 'act-quiz-trivia',
+        await pointsService.recordTransaction({
+          participant_id: row.matchedParticipant.participant_id || row.matchedParticipant.id,
+          activity_id: selectedActivityId || quizActivities[0]?.id || '11111111-1111-1111-1111-111111111111',
           points: row.score,
           transaction_type: 'quiz_award',
           reason: `CSV Import: ${row.activity} (${row.score} pts)`,
-          admin_id: 'admin-csv-import'
+          admin_id: 'ADMIN2026'
         });
         count++;
       }
 
+      await loadData();
       setNotification({
         type: 'success',
         message: `Successfully imported ${count} quiz scores! Participant tables and leaderboard updated.`
@@ -160,7 +187,7 @@ P003,90,Algorithmic Duel`);
     }
   };
 
-  const handleManualSubmit = (e) => {
+  const handleManualSubmit = async (e) => {
     e.preventDefault();
     if (!selectedParticipantId) {
       setNotification({ type: 'error', message: 'Please select a participant.' });
@@ -173,22 +200,25 @@ P003,90,Algorithmic Duel`);
     }
 
     try {
-      const participant = eventStore.getParticipantById(selectedParticipantId);
+      const participant = participants.find(
+        (p) => (p.participant_id || p.id) === selectedParticipantId || p.username === selectedParticipantId
+      );
       const activity = quizActivities.find(a => a.id === selectedActivityId);
       const actTitle = activity ? activity.title : 'Online Quiz';
 
-      eventStore.recordTransaction({
-        participant_id: participant ? participant.id : selectedParticipantId,
-        activity_id: selectedActivityId,
+      await pointsService.recordTransaction({
+        participant_id: participant ? (participant.participant_id || participant.id) : selectedParticipantId,
+        activity_id: selectedActivityId || quizActivities[0]?.id || '11111111-1111-1111-1111-111111111111',
         points: scoreVal,
         transaction_type: 'quiz_award',
         reason: manualReason.trim() || `Quiz score: ${actTitle} (${scoreVal} pts)`,
-        admin_id: 'admin-manual'
+        admin_id: 'ADMIN2026'
       });
 
+      await loadData();
       setNotification({
         type: 'success',
-        message: `Awarded ${scoreVal} quiz points to ${participant?.username || selectedParticipantId} (${participant?.full_name})!`
+        message: `Awarded ${scoreVal} quiz points to ${participant?.username || selectedParticipantId} (${participant?.full_name || 'Competitor'})!`
       });
       setManualScore(80);
     } catch (err) {
@@ -453,7 +483,9 @@ P003,90,Algorithmic Duel`);
               </thead>
               <tbody className="divide-y divide-white/[0.04]">
                 {recentTransactions.map((tx) => {
-                  const part = eventStore.getParticipantById(tx.participant_id);
+                  const part = participants.find(
+                    (p) => (p.participant_id || p.id) === tx.participant_id
+                  );
                   return (
                     <tr key={tx.id} className="hover:bg-white/[0.02]">
                       <td className="py-2.5 px-4 font-mono text-slate-400 text-[11px]">

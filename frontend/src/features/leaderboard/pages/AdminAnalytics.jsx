@@ -1,7 +1,8 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { leaderboardService } from '../services/leaderboardService.js';
 import { adminService } from '../../admin-system/services/adminService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -27,7 +28,11 @@ export default function AdminAnalytics() {
   useEffect(() => {
     loadData();
     const unsub = eventStore.subscribe(() => loadData());
-    return unsub;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const handleLockLeaderboard = async () => {
@@ -36,6 +41,8 @@ export default function AdminAnalytics() {
         title: declarationTitle,
         adminId: 'admin-001'
       });
+      setIsLocked(true);
+      await loadData();
       setFeedback({ type: 'success', text: 'Leaderboard locked! Official winners have been published.' });
       setModalOpen(false);
     } catch (err) {
@@ -44,8 +51,14 @@ export default function AdminAnalytics() {
   };
 
   const handleUnlock = async () => {
-    await leaderboardService.unlockLeaderboard();
-    setFeedback({ type: 'success', text: 'Leaderboard unlocked for ongoing score submissions.' });
+    try {
+      await leaderboardService.unlockLeaderboard();
+      setIsLocked(false);
+      await loadData();
+      setFeedback({ type: 'success', text: 'Leaderboard unlocked for ongoing score submissions.' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.message });
+    }
   };
 
   // Prepare chart data

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { participantService } from '../services/participantService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import { History, Award, Calendar, Filter, ArrowUpRight, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -11,9 +12,13 @@ export default function MyHistoryPage() {
   const [filterType, setFilterType] = useState('all');
   const [search, setSearch] = useState('');
 
-  const activeId = currentUser?.id || 'e4b52c08-0bf4-4f0f-8c38-89c89895ff81';
+  const activeId = currentUser?.id || null;
 
   const loadHistory = async () => {
+    if (!activeId) {
+      setHistory([]);
+      return;
+    }
     const list = await participantService.getMyHistory(activeId);
     setHistory(list);
   };
@@ -21,7 +26,11 @@ export default function MyHistoryPage() {
   useEffect(() => {
     loadHistory();
     const unsub = eventStore.subscribe(() => loadHistory());
-    return unsub;
+    const timer = isLiveSupabaseMode() ? setInterval(loadHistory, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, [activeId]);
 
   const filtered = history.filter((item) => {

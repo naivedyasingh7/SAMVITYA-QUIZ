@@ -81,11 +81,25 @@ serve(async (req) => {
       ? 0
       : Math.round((boundedRaw / safeMaxScore) * maxPts);
 
+    // Ensure quiz_attempts parent row exists to satisfy FK quiz_results_attempt_id_fkey
+    const resolvedAttemptId = attempt_id || crypto.randomUUID();
+    const { error: attErr } = await supabase
+      .from("quiz_attempts")
+      .upsert({
+        id: resolvedAttemptId,
+        participant_id,
+        activity_id,
+        status: completion_status === "completed" ? "completed" : "abandoned",
+        completed_at: new Date().toISOString()
+      });
+
+    if (attErr) throw attErr;
+
     // Insert quiz_results row
     const { data: quizResult, error: resErr } = await supabase
       .from("quiz_results")
       .insert({
-        attempt_id: attempt_id || crypto.randomUUID(),
+        attempt_id: resolvedAttemptId,
         participant_id,
         activity_id,
         provider,

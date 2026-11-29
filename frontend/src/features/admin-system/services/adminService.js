@@ -88,7 +88,47 @@ export const adminService = {
    */
   async getAllParticipants() {
     if (isLiveSupabaseMode()) {
-      return leaderboardService.getRankings();
+      const [{ data: participants, error: pErr }, { data: lbRows, error: lbErr }] = await Promise.all([
+        supabase
+          .from('participants')
+          .select('id, participant_code, full_name, email, organization, team_name, status, created_at')
+          .eq('status', 'active'),
+        supabase
+          .from('leaderboard')
+          .select('participant_id, total_points, online_points, offline_points, last_updated_at')
+      ]);
+
+      if (pErr) throw new Error(pErr.message);
+      if (lbErr) throw new Error(lbErr.message);
+
+      const lbMap = new Map((lbRows || []).map((r) => [r.participant_id, r]));
+
+      return (participants || [])
+        .map((p) => {
+          const lb = lbMap.get(p.id) || {};
+          return {
+            id: p.id,
+            participant_id: p.id,
+            username: p.participant_code || 'P000',
+            participant_code: p.participant_code || 'P000',
+            full_name: p.full_name || 'Competitor',
+            email: p.email || '',
+            organization: p.organization || '',
+            team_name: p.team_name || null,
+            quiz_points: lb.online_points || 0,
+            offline_points: lb.offline_points || 0,
+            game_points: lb.offline_points || 0,
+            total_points: lb.total_points || 0,
+            last_updated: lb.last_updated_at || p.created_at
+          };
+        })
+        .sort(
+          (a, b) =>
+            (b.total_points - a.total_points) ||
+            (b.quiz_points - a.quiz_points) ||
+            (a.participant_code || '').localeCompare(b.participant_code || '')
+        )
+        .map((row, index) => ({ ...row, rank: index + 1 }));
     }
 
     return eventStore.getLeaderboard();

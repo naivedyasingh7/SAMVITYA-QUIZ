@@ -3,6 +3,7 @@ import { AdminSidebar } from '../components/AdminSidebar.jsx';
 import { ActivityForm } from '../components/ActivityForm.jsx';
 import { activityService } from '../services/activityService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import { Activity, Plus, ToggleLeft, ToggleRight, Zap, Target } from 'lucide-react';
 
 export default function ManageActivities() {
@@ -10,22 +11,28 @@ export default function ManageActivities() {
   const [isAdding, setIsAdding] = useState(false);
 
   const loadActivities = async () => {
-    const list = await activityService.listActivities();
+    const list = await activityService.listActivities({ includeInactive: true });
     setActivities(list);
   };
 
   useEffect(() => {
     loadActivities();
     const unsub = eventStore.subscribe(() => loadActivities());
-    return unsub;
+    const timer = isLiveSupabaseMode() ? setInterval(loadActivities, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const handleToggle = async (id) => {
     await activityService.toggleActivity(id);
+    await loadActivities();
   };
 
   const handleCreate = async (formData) => {
     await activityService.createActivity(formData);
+    await loadActivities();
     setIsAdding(false);
   };
 

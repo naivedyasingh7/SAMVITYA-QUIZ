@@ -4,6 +4,7 @@ import { AdminStats } from '../components/AdminStats.jsx';
 import { adminService } from '../services/adminService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import {
   Shield,
   Award,
@@ -42,7 +43,11 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadData();
     const unsub = eventStore.subscribe(() => loadData());
-    return unsub;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const handleExportSnapshot = () => {

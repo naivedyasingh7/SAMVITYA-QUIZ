@@ -11,8 +11,15 @@ export default function QuizSimulationPage() {
   const [searchParams] = useSearchParams();
   const { currentUser } = useAuth();
 
-  const participantId = searchParams.get('pid') || currentUser?.id || '';
-  const [attemptId] = useState(() => searchParams.get('aid') || `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+  const urlPid = searchParams.get('pid');
+  const participantId = urlPid || (!currentUser?.isTeam ? currentUser?.id : '') || '';
+  const [attemptId] = useState(() => {
+    const existing = searchParams.get('aid');
+    if (existing) return existing;
+    return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+  });
   const activityId = searchParams.get('act') || '11111111-1111-1111-1111-111111111111';
 
   const [questions, setQuestions] = useState([]);
@@ -22,13 +29,31 @@ export default function QuizSimulationPage() {
   const [errorMessage, setErrorMessage] = useState(null);
 
   useEffect(() => {
-    // Load randomized 10 questions if available, otherwise getQuestions
-    if (typeof questionBankService.getRandomizedQuizQuestions === 'function') {
-      setQuestions(questionBankService.getRandomizedQuizQuestions(activityId, 10, `${participantId}:${attemptId}`));
-    } else {
-      setQuestions(questionBankService.getQuestions(activityId));
-    }
+    setQuestions(
+      questionBankService.getRandomizedQuizQuestions(activityId, 10, `${participantId || 'anon'}:${attemptId}`)
+    );
   }, [activityId, participantId, attemptId]);
+
+  if (!participantId) {
+    return (
+      <div className="max-w-lg mx-auto my-16 px-4">
+        <Card className="p-8 text-center space-y-5 border-purple-500/30">
+          <AlertCircle className="w-10 h-10 text-purple-400 mx-auto" />
+          <div>
+            <h2 className="text-xl font-bold text-white tracking-tight">Participant Registration Required</h2>
+            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              Register or sign in with your unique Participant ID first so your quiz score is credited directly to your profile and the live leaderboard across all devices.
+            </p>
+          </div>
+          <Link to="/register">
+            <Button type="button" className="w-full py-2.5 text-xs font-semibold">
+              Register / Sign In to Play Quiz
+            </Button>
+          </Link>
+        </Card>
+      </div>
+    );
+  }
 
   const handleSelectAnswer = (qId, optionIdx) => {
     if (submissionResult) return;
