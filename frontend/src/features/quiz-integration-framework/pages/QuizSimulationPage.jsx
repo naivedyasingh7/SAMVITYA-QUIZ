@@ -212,11 +212,10 @@ export default function QuizSimulationPage() {
                       <label
                         key={optIdx}
                         onClick={() => handleSelectAnswer(q.id, optIdx)}
-                        className={`flex items-center gap-3 p-3 border rounded-md cursor-pointer text-xs transition-colors ${
-                          isSelected
-                            ? 'border-indigo-500/70 bg-indigo-500/10 text-white font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]'
-                            : 'border-white/[0.06] hover:border-white/15 text-slate-300 bg-white/[0.02] hover:bg-white/[0.04]'
-                        }`}
+                        className={`flex items-center gap-3 p-3 border rounded-md cursor-pointer text-xs transition-colors ${isSelected
+                          ? 'border-indigo-500/70 bg-indigo-500/10 text-white font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]'
+                          : 'border-white/[0.06] hover:border-white/15 text-slate-300 bg-white/[0.02] hover:bg-white/[0.04]'
+                          }`}
                       >
                         <input
                           type="radio"

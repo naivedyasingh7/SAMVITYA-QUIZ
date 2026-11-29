@@ -48,7 +48,7 @@ export default function RegisterPage() {
     }
   };
 
-  const handleLoginSubmit = (e) => {
+  const handleLoginSubmit = async (e) => {
     e?.preventDefault();
     setError(null);
     if (!codeOrEmail.trim()) {
@@ -58,7 +58,7 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      loginParticipant({ codeOrEmail: codeOrEmail.trim() });
+      await loginParticipant({ codeOrEmail: codeOrEmail.trim() });
       navigate('/participant/dashboard');
     } catch (err) {
       setError(err.message || 'Login failed');
@@ -67,7 +67,7 @@ export default function RegisterPage() {
     }
   };
 
-  const handleRegisterSubmit = (e) => {
+  const handleRegisterSubmit = async (e) => {
     e?.preventDefault();
     setError(null);
     if (!fullName.trim() || !regEmail.trim()) {
@@ -77,12 +77,12 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      const created = registerParticipant({
+      const created = await registerParticipant({
         fullName: fullName.trim(),
         email: regEmail.trim(),
         organization: organization.trim()
       });
-      navigate(`/quiz-simulation?act=act-quiz-trivia&pid=${created.id}`);
+      navigate(`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${created.id}`);
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {

@@ -185,13 +185,13 @@ export function AuthProvider({ children }) {
   /**
    * Log in an existing Participant by code or email
    */
-  const loginParticipant = ({ codeOrEmail = '' } = {}) => {
+  const loginParticipant = async ({ codeOrEmail = '' } = {}) => {
     const cleanInput = sanitizeText(codeOrEmail, 128);
     if (!cleanInput) {
       throw new Error('Participant username or email is required.');
     }
 
-    const target = eventStore.getParticipantById(cleanInput);
+    const target = await participantService.getProfile(cleanInput);
     if (!target) {
       throw new Error(`No registered participant found for "${cleanInput}". Please register first.`);
     }
@@ -213,7 +213,7 @@ export function AuthProvider({ children }) {
   /**
    * Register a new Participant with sequential unique username P00x
    */
-  const registerParticipant = ({ fullName, email, organization = '', track = 'General Tech' }) => {
+  const registerParticipant = async ({ fullName, email, organization = '', track = 'General Tech' }) => {
     const cleanName = sanitizeText(fullName, 128);
     const cleanEmail = sanitizeEmail(email);
     const cleanOrg = sanitizeText(organization, 128);
@@ -223,8 +223,8 @@ export function AuthProvider({ children }) {
       throw new Error('A valid full name and email address are required.');
     }
 
-    const created = eventStore.registerParticipant({
-      fullName: cleanName,
+    const created = await participantService.register({
+      full_name: cleanName,
       email: cleanEmail,
       organization: cleanOrg,
       track: cleanTrack

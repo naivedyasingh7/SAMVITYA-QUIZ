@@ -3,6 +3,7 @@ import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { participantService } from '../services/participantService.js';
 import { leaderboardService } from '../../leaderboard/services/leaderboardService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import { Award, Zap, Target, History, Trophy, User, Users, Sparkles, CheckCircle, Radio, PlayCircle, Copy, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -54,7 +55,11 @@ export default function ParticipantDashboard() {
     const unsubscribe = eventStore.subscribe(() => {
       loadData();
     });
-    return unsubscribe;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    return () => {
+      unsubscribe();
+      if (timer) clearInterval(timer);
+    };
   }, [activeIdentifier, isTeamSession, currentUser?.teamUsername]);
 
   if (isTeamSession) {

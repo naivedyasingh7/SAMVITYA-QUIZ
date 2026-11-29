@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { leaderboardService } from '../services/leaderboardService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { supabase } from '../../../../../backend/utils/supabaseClient.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 
 /**
  * Custom React Hook for live leaderboard rankings, lock status, and real-time updates.
@@ -43,13 +43,13 @@ export function useLeaderboard(options = {}) {
       refresh();
     });
 
-    // 2. Supabase sync: Realtime WebSocket for admins only; jittered polling for 500+ public viewers
-    const isMockMode = import.meta.env.VITE_ENABLE_MOCK_DATA !== 'false';
+    // 2. Supabase sync: Realtime WebSocket for admins + 5-7s polling for all public devices
+    const isLive = isLiveSupabaseMode();
 
     let realtimeChannel = null;
     let pollTimer = null;
 
-    if (!isMockMode) {
+    if (isLive) {
       if (options.enableRealtime && supabase && typeof supabase.channel === 'function') {
         try {
           realtimeChannel = supabase
@@ -69,8 +69,7 @@ export function useLeaderboard(options = {}) {
           console.warn('Supabase realtime subscription notice:', err.message);
         }
       } else {
-        // Staggered 10-15s polling avoids Supabase Free 200-connection WebSocket limit at 500 users
-        const jitterMs = 10000 + Math.floor(Math.random() * 5000);
+        const jitterMs = 5000 + Math.floor(Math.random() * 2000);
         pollTimer = setInterval(() => {
           refresh();
         }, jitterMs);

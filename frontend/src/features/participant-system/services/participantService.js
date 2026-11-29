@@ -146,7 +146,7 @@ export const participantService = {
       const query = supabase.from('participants').select('*');
       const { data: p, error } = isUuid
         ? await query.eq('id', participantId).maybeSingle()
-        : await query.or(`participant_code.eq.${participantId},email.eq.${participantId}`).maybeSingle();
+        : await query.or(`participant_code.ilike.${participantId},email.ilike.${participantId}`).maybeSingle();
 
       if (error || !p) return null;
 
