@@ -2,16 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { quizService } from '../services/quizService.js';
 import { questionBankService } from '../services/questionBankService.js';
+import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { Card } from '../../../shared/components/Card.jsx';
 import { Button } from '../../../shared/components/Button.jsx';
 import { Trophy, AlertCircle, CheckCircle2, Check } from 'lucide-react';
 
 export default function QuizSimulationPage() {
   const [searchParams] = useSearchParams();
+  const { currentUser } = useAuth();
 
-  const participantId = searchParams.get('pid') || 'e4b52c08-0bf4-4f0f-8c38-89c89895ff81';
-  const attemptId = searchParams.get('aid') || `att-${Date.now()}`;
-  const activityId = searchParams.get('act') || 'act-quiz-tech-trivia';
+  const participantId = searchParams.get('pid') || currentUser?.id || '';
+  const [attemptId] = useState(() => searchParams.get('aid') || `att-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+  const activityId = searchParams.get('act') || '11111111-1111-1111-1111-111111111111';
 
   const [questions, setQuestions] = useState([]);
   const [selectedAnswers, setSelectedAnswers] = useState({});
@@ -20,10 +22,13 @@ export default function QuizSimulationPage() {
   const [errorMessage, setErrorMessage] = useState(null);
 
   useEffect(() => {
-    // Load live questions curated by Admin
-    const liveQuestions = questionBankService.getQuestions(activityId);
-    setQuestions(liveQuestions);
-  }, [activityId]);
+    // Load randomized 10 questions if available, otherwise getQuestions
+    if (typeof questionBankService.getRandomizedQuizQuestions === 'function') {
+      setQuestions(questionBankService.getRandomizedQuizQuestions(activityId, 10, `${participantId}:${attemptId}`));
+    } else {
+      setQuestions(questionBankService.getQuestions(activityId));
+    }
+  }, [activityId, participantId, attemptId]);
 
   const handleSelectAnswer = (qId, optionIdx) => {
     if (submissionResult) return;

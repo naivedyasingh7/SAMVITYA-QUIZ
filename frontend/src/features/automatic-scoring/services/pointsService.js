@@ -22,26 +22,30 @@ export const pointsService = {
     }
 
     if (isLiveSupabaseMode()) {
-      const { data: authData } = await supabase.auth.getUser();
       const sqlType = mapTransactionTypeToSql(transaction.transaction_type);
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        transaction.activity_id || ''
+      );
 
-      const { data, error } = await supabase
-        .from('points_transactions')
-        .insert({
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('admin-award-points', {
+        headers: {
+          'x-admin-user': 'ADMIN2026'
+        },
+        body: {
           participant_id: transaction.participant_id,
-          activity_id: transaction.activity_id || null,
+          activity_id: isUuid ? transaction.activity_id : null,
           points: Number(transaction.points),
           transaction_type: sqlType,
-          reason: transaction.reason || 'Points adjustment',
-          created_by_admin_id: authData?.user?.id || null
-        })
-        .select()
-        .single();
+          reason: transaction.reason || 'Points adjustment'
+        }
+      });
 
-      if (error) throw new Error(error.message);
+      if (fnErr) throw new Error(fnErr.message || 'Failed to record transaction');
+      if (!fnData?.success) throw new Error(fnData?.error || 'Failed to record transaction');
+
       return {
         success: true,
-        transaction: data
+        transaction: fnData.transaction
       };
     }
 

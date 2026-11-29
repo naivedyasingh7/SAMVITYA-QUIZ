@@ -1,15 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { Trophy, Crown, Medal, Search, Flame, Zap, ShieldCheck } from 'lucide-react';
 import { eventStore } from '../../shared/services/eventStore.js';
+import { leaderboardService } from '../leaderboard/services/leaderboardService.js';
+import { isLiveSupabaseMode } from '../../shared/services/supabaseMode.js';
 
 export function LeaderboardSection({ onOpenSimulator }) {
   const [searchTerm, setSearchTerm] = useState('');
-  const [entries, setEntries] = useState(() => eventStore.getLeaderboard());
+  const [entries, setEntries] = useState([]);
 
   useEffect(() => {
-    const refresh = () => setEntries(eventStore.getLeaderboard());
+    const refresh = async () => {
+      try {
+        const list = await leaderboardService.getRankings({ limit: 50 });
+        setEntries(list || []);
+      } catch (_) {}
+    };
     refresh();
-    return eventStore.subscribe(refresh);
+    const unsub = eventStore.subscribe(refresh);
+    const timer = isLiveSupabaseMode() ? setInterval(refresh, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const filtered = entries.filter(

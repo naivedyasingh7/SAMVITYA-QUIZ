@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { AdminSidebar } from '../components/AdminSidebar.jsx';
 import { ParticipantTable } from '../components/ParticipantTable.jsx';
 import { adminService } from '../services/adminService.js';
+import { activityService } from '../services/activityService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
+import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
 import { Users, Search, Plus, Minus, X, CheckCircle, AlertCircle, Award } from 'lucide-react';
 
 export default function ManageParticipants() {
@@ -23,24 +25,35 @@ export default function ManageParticipants() {
   const [quickPoints, setQuickPoints] = useState(20);
 
   const loadParticipants = async () => {
-    const list = await adminService.getAllParticipants();
-    const games = eventStore.getActivities().filter((a) => a.type === 'offline_challenge');
-    const txs = eventStore.getTransactions();
-    setParticipants(list);
-    setOfflineGames(games);
-    setTransactions(txs);
-    if (list.length > 0 && !quickParticipantId) {
-      setQuickParticipantId(list[0].participant_id || list[0].id);
-    }
-    if (games.length > 0 && !quickGameId) {
-      setQuickGameId(games[0].id);
+    try {
+      const [list, allActs, txs] = await Promise.all([
+        adminService.getAllParticipants(),
+        activityService.listActivities(),
+        pointsService.getTransactions()
+      ]);
+      const games = (allActs || []).filter((a) => a.type === 'offline_challenge' || a.activity_type === 'offline_game');
+      setParticipants(list || []);
+      setOfflineGames(games);
+      setTransactions(txs || []);
+      if (list.length > 0 && !quickParticipantId) {
+        setQuickParticipantId(list[0].participant_id || list[0].id);
+      }
+      if (games.length > 0 && !quickGameId) {
+        setQuickGameId(games[0].id);
+      }
+    } catch (err) {
+      console.error('Error loading participants:', err);
     }
   };
 
   useEffect(() => {
     loadParticipants();
     const unsub = eventStore.subscribe(() => loadParticipants());
-    return unsub;
+    const timer = isLiveSupabaseMode() ? setInterval(loadParticipants, 5000) : null;
+    return () => {
+      unsub();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const handleToggleOfflineGame = async (participant, game, isCurrentlyTicked, netPoints) => {

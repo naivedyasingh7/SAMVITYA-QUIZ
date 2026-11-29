@@ -1,9 +1,16 @@
 import { validateQuizResult } from '../../../../../shared/validators/quizResult.validator.js';
 import { providerRegistry } from '../providers/providerRegistry.js';
 import { quizAttemptService } from '../../../../../backend/services/quiz/quizAttemptService.js';
-import { supabase } from '../../../../../backend/utils/supabaseClient.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import { scoringService } from '../../automatic-scoring/services/scoringService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function resolveActivityUuid(activityId) {
+  if (activityId && UUID_REGEX.test(activityId)) return activityId;
+  return '11111111-1111-1111-1111-111111111111';
+}
 
 // Local cache for ingested results (used for offline/demo/testing modes)
 const localResultsCache = [];
@@ -36,6 +43,45 @@ export const quizService = {
     const validation = validateQuizResult(normalized);
     if (!validation.isValid) {
       throw new Error(`Quiz Result Validation Failed: ${validation.errors.join(', ')}`);
+    }
+
+    // In Live Supabase Mode, ingest atomically via process-quiz-result Edge Function
+    if (isLiveSupabaseMode()) {
+      const resolvedActivityId = resolveActivityUuid(normalized.activity_id);
+      const safeAttemptId = UUID_REGEX.test(normalized.attempt_id || '') ? normalized.attempt_id : undefined;
+
+      const { data: fnData, error: fnErr } = await supabase.functions.invoke('process-quiz-result', {
+        body: {
+          attempt_id: safeAttemptId,
+          participant_id: normalized.participant_id,
+          activity_id: resolvedActivityId,
+          provider: normalized.provider || providerName,
+          external_result_id: normalized.external_result_id,
+          raw_score: normalized.raw_score,
+          max_score: normalized.max_score,
+          completion_status: normalized.completion_status || 'completed',
+          metadata: normalized.metadata || {}
+        }
+      });
+
+      if (fnErr) {
+        throw new Error(fnErr.message || 'Failed to submit quiz result to server');
+      }
+      if (!fnData?.success) {
+        throw new Error(fnData?.error || 'Quiz submission rejected by server');
+      }
+      if (fnData?.duplicate) {
+        throw new Error(`Duplicate submission detected: ${normalized.external_result_id}`);
+      }
+
+      return {
+        success: true,
+        data: fnData.quiz_result || normalized,
+        scoring: {
+          points: fnData.awarded_points,
+          transaction: fnData.transaction
+        }
+      };
     }
 
     // 3. Mark attempt as completed in database / cache
