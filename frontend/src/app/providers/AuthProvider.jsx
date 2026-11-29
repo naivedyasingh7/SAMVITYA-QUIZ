@@ -72,7 +72,7 @@ export function AuthProvider({ children }) {
         localStorage.removeItem(STORAGE_KEY_ROLE);
         localStorage.removeItem(STORAGE_KEY_USER);
       }
-    } catch (_) {}
+    } catch (_) { }
   };
 
   /**
@@ -107,7 +107,7 @@ export function AuthProvider({ children }) {
     if (validUser && validPass) {
       try {
         localStorage.removeItem(STORAGE_KEY_LOCKOUT);
-      } catch (_) {}
+      } catch (_) { }
       const adminUser = {
         id: 'admin-001',
         name: cleanUser,
@@ -163,14 +163,14 @@ export function AuthProvider({ children }) {
           STORAGE_KEY_LOCKOUT,
           JSON.stringify({ attempts: lockedUntil ? 0 : nextAttempts, lockedUntil })
         );
-      } catch (_) {}
+      } catch (_) { }
       throw new Error('Invalid administrator username or password.');
     }
 
     // Clear lockout on success
     try {
       localStorage.removeItem(STORAGE_KEY_LOCKOUT);
-    } catch (_) {}
+    } catch (_) { }
 
     const adminUser = {
       id: 'admin-001',
