@@ -4,7 +4,7 @@ import { AdminStats } from '../components/AdminStats.jsx';
 import { adminService } from '../services/adminService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import {
   Shield,
   Award,
@@ -43,10 +43,19 @@ export default function AdminDashboard() {
   useEffect(() => {
     loadData();
     const unsub = eventStore.subscribe(() => loadData());
-    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    let channel = null;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 10000) : null;
+    if (isLiveSupabaseMode() && supabase?.channel) {
+      channel = supabase
+        .channel('admin-dashboard-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'points_transactions' }, () => loadData())
+        .subscribe();
+    }
     return () => {
       unsub();
       if (timer) clearInterval(timer);
+      if (channel && supabase?.removeChannel) supabase.removeChannel(channel);
     };
   }, []);
 

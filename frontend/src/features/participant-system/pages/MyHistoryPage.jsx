@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { participantService } from '../services/participantService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import { History, Award, Calendar, Filter, ArrowUpRight, Search } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -26,10 +26,22 @@ export default function MyHistoryPage() {
   useEffect(() => {
     loadHistory();
     const unsub = eventStore.subscribe(() => loadHistory());
-    const timer = isLiveSupabaseMode() ? setInterval(loadHistory, 5000) : null;
+    let channel = null;
+    const timer = isLiveSupabaseMode() ? setInterval(loadHistory, 10000) : null;
+    if (activeId && isLiveSupabaseMode() && supabase?.channel) {
+      channel = supabase
+        .channel(`history-${activeId}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'points_transactions', filter: `participant_id=eq.${activeId}` },
+          () => loadHistory()
+        )
+        .subscribe();
+    }
     return () => {
       unsub();
       if (timer) clearInterval(timer);
+      if (channel && supabase?.removeChannel) supabase.removeChannel(channel);
     };
   }, [activeId]);
 

@@ -22,14 +22,25 @@ serve(async (req) => {
     const url = new URL(req.url);
     const limit = Math.min(500, Math.max(1, Number(url.searchParams.get("limit") || 100)));
     const offset = Math.max(0, Number(url.searchParams.get("offset") || 0));
+    let eventSessionId = url.searchParams.get("event_session_id");
 
     const supabase = createClient(supabaseUrl, serviceRoleKey);
 
-    // Query pre-aggregated leaderboard joined with participant profile
+    if (!eventSessionId) {
+      const { data: defSession } = await supabase
+        .from("event_sessions")
+        .select("id")
+        .eq("is_default_public", true)
+        .limit(1)
+        .maybeSingle();
+      eventSessionId = defSession?.id || "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    }
+
     const { data, error } = await supabase
       .from("leaderboard")
       .select(`
         participant_id,
+        event_session_id,
         total_points,
         online_points,
         offline_points,
@@ -41,6 +52,7 @@ serve(async (req) => {
         )
       `)
       .eq("participants.status", "active")
+      .eq("event_session_id", eventSessionId)
       .order("total_points", { ascending: false })
       .order("online_points", { ascending: false })
       .range(offset, offset + limit - 1);
@@ -50,6 +62,7 @@ serve(async (req) => {
     const ranked = (data || []).map((row, idx) => ({
       rank: offset + idx + 1,
       participant_id: row.participant_id,
+      event_session_id: row.event_session_id,
       participant_code: row.participants?.participant_code,
       full_name: row.participants?.full_name,
       quiz_points: row.online_points,
@@ -59,12 +72,12 @@ serve(async (req) => {
     }));
 
     return new Response(
-      JSON.stringify({ success: true, count: ranked.length, data: ranked }),
+      JSON.stringify({ success: true, event_session_id: eventSessionId, count: ranked.length, data: ranked }),
       {
         headers: {
           ...corsHeaders,
           "Content-Type": "application/json",
-          "Cache-Control": "public, max-age=5, s-maxage=5, stale-while-revalidate=10"
+          "Cache-Control": "no-cache"
         }
       }
     );

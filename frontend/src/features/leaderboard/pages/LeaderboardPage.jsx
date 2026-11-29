@@ -1,6 +1,7 @@
 ﻿import React, { useState, useEffect } from 'react';
 import { useLeaderboard } from '../hooks/useLeaderboard.js';
 import { leaderboardService } from '../services/leaderboardService.js';
+import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { TopThree } from '../components/TopThree.jsx';
 import { LeaderboardTable } from '../components/LeaderboardTable.jsx';
 import { WinnerAnnouncement } from '../components/WinnerAnnouncement.jsx';
@@ -8,12 +9,14 @@ import { RotateCcw, Radio, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export default function LeaderboardPage() {
-  const { entries: rankings, isLocked, isLoading: isRefreshing, refresh: loadData } = useLeaderboard();
+  const { currentUser } = useAuth();
+  const { entries: rankings, isLocked, isLoading: isRefreshing, refresh: loadData, realtimeStatus, eventSessionId } =
+    useLeaderboard({ enableRealtime: true, eventSessionId: currentUser?.eventSessionId || undefined });
   const [declaration, setDeclaration] = useState(null);
 
   useEffect(() => {
-    leaderboardService.getWinnerDeclaration().then(setDeclaration);
-  }, [isLocked, rankings]);
+    leaderboardService.getWinnerDeclaration(eventSessionId).then(setDeclaration);
+  }, [isLocked, rankings, eventSessionId]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
@@ -24,11 +27,11 @@ export default function LeaderboardPage() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
             <span className="text-[11px] font-mono uppercase tracking-widest text-emerald-400 font-bold flex items-center gap-1.5">
               <Radio className="w-3.5 h-3.5" />
-              <span>Realtime WebSocket Leaderboard</span>
+              <span>Realtime WebSocket Leaderboard ({realtimeStatus === 'SUBSCRIBED' ? 'Live' : 'Syncing'})</span>
             </span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight font-space">
-            Protocol Zero '26 Grand Championship Standings
+            {currentUser?.eventName ? `${currentUser.eventName} Standings` : "Protocol Zero '26 Grand Championship Standings"}
           </h2>
           <p className="text-xs text-slate-400 mt-1 max-w-xl">
             Live cumulative scores computed from validated speed quizzes, lab escape rooms, and technical hack challenges.

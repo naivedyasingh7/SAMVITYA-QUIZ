@@ -185,13 +185,16 @@ export function AuthProvider({ children }) {
   /**
    * Log in an existing Participant by code or email
    */
-  const loginParticipant = async ({ codeOrEmail = '' } = {}) => {
+  const loginParticipant = async ({ codeOrEmail = '', eventPassword = '' } = {}) => {
     const cleanInput = sanitizeText(codeOrEmail, 128);
     if (!cleanInput) {
       throw new Error('Participant username or email is required.');
     }
 
-    const target = await participantService.getProfile(cleanInput);
+    const target = await participantService.login({
+      code_or_email: cleanInput,
+      event_password: String(eventPassword || '').trim()
+    });
     if (!target) {
       throw new Error(`No registered participant found for "${cleanInput}". Please register first.`);
     }
@@ -204,6 +207,8 @@ export function AuthProvider({ children }) {
       username: target.username || target.participant_code,
       organization: target.organization,
       track: target.track,
+      eventSessionId: target.event_session_id || target.eventSession?.id || null,
+      eventName: target.eventSession?.event_name || null,
       role: 'participant'
     };
     setAuthSession('participant', participantUser);
@@ -211,9 +216,15 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Register a new Participant with sequential unique username P00x
+   * Register a new Participant with sequential unique username P00x inside an Event Session
    */
-  const registerParticipant = async ({ fullName, email, organization = '', track = 'General Tech' }) => {
+  const registerParticipant = async ({
+    fullName,
+    email,
+    organization = '',
+    track = 'General Tech',
+    eventPassword = ''
+  }) => {
     const cleanName = sanitizeText(fullName, 128);
     const cleanEmail = sanitizeEmail(email);
     const cleanOrg = sanitizeText(organization, 128);
@@ -227,7 +238,8 @@ export function AuthProvider({ children }) {
       full_name: cleanName,
       email: cleanEmail,
       organization: cleanOrg,
-      track: cleanTrack
+      track: cleanTrack,
+      event_password: String(eventPassword || '').trim()
     });
 
     const newParticipant = {
@@ -238,6 +250,8 @@ export function AuthProvider({ children }) {
       track: created.track,
       code: created.username || created.participant_code,
       username: created.username || created.participant_code,
+      eventSessionId: created.event_session_id || created.eventSession?.id || null,
+      eventName: created.eventSession?.event_name || null,
       role: 'participant'
     };
     setAuthSession('participant', newParticipant);
@@ -256,6 +270,8 @@ export function AuthProvider({ children }) {
       teamUsername: team.team_username,
       name: team.team_name,
       username: team.team_username,
+      eventSessionId: team.event_session_id || team.eventSession?.id || null,
+      eventName: team.eventSession?.event_name || null,
       isTeam: true,
       role: 'participant'
     };
@@ -275,6 +291,7 @@ export function AuthProvider({ children }) {
       value={{
         currentUser,
         role,
+        eventSessionId: currentUser?.eventSessionId || null,
         isAdmin: role === 'admin' && isSessionValid(currentUser),
         isParticipant: role === 'participant' && isSessionValid(currentUser),
         isAuthenticated: Boolean(currentUser && role !== 'guest' && isSessionValid(currentUser)),

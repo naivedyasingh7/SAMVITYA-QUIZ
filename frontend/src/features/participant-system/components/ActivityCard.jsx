@@ -12,7 +12,11 @@ export function ActivityCard({ activity, participantId, onStart }) {
     if (onStart) {
       onStart(activity);
     } else if (isQuiz) {
-      navigate(`/quiz-simulation?act=${activity.id}&pid=${participantId || 'e4b52c08-0bf4-4f0f-8c38-89c89895ff81'}`);
+      if (!participantId) {
+        navigate('/register');
+        return;
+      }
+      navigate(`/quiz-simulation?act=${activity.id}&pid=${participantId}`);
     }
   };
 

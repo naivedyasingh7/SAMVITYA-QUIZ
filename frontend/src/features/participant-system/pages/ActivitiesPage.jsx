@@ -11,7 +11,7 @@ export default function ActivitiesPage() {
   const [filterType, setFilterType] = useState('all'); // 'all' | 'quiz' | 'offline_challenge'
   const [searchQuery, setSearchQuery] = useState('');
 
-  const activeId = currentUser?.id || 'e4b52c08-0bf4-4f0f-8c38-89c89895ff81';
+  const activeId = !currentUser?.isTeam ? (currentUser?.id || '') : '';
 
   const loadActivities = async () => {
     const list = await activityService.listActivities();

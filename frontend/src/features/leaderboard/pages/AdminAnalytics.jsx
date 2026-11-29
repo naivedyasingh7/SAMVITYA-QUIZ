@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { leaderboardService } from '../services/leaderboardService.js';
 import { adminService } from '../../admin-system/services/adminService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
@@ -28,10 +28,19 @@ export default function AdminAnalytics() {
   useEffect(() => {
     loadData();
     const unsub = eventStore.subscribe(() => loadData());
-    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    let channel = null;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 10000) : null;
+    if (isLiveSupabaseMode() && supabase?.channel) {
+      channel = supabase
+        .channel('admin-analytics-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadData())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'winner_declarations' }, () => loadData())
+        .subscribe();
+    }
     return () => {
       unsub();
       if (timer) clearInterval(timer);
+      if (channel && supabase?.removeChannel) supabase.removeChannel(channel);
     };
   }, []);
 

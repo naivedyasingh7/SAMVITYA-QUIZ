@@ -1,9 +1,10 @@
 import { validateQuizResult } from '../../../../../shared/validators/quizResult.validator.js';
 import { providerRegistry } from '../providers/providerRegistry.js';
 import { quizAttemptService } from '../../../../../backend/services/quiz/quizAttemptService.js';
-import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, parseEdgeFunctionError, supabase } from '../../../shared/services/supabaseMode.js';
 import { scoringService } from '../../automatic-scoring/services/scoringService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
+import { questionBankService } from './questionBankService.js';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,9 +55,12 @@ export const quizService = {
         body: {
           attempt_id: safeAttemptId,
           participant_id: normalized.participant_id,
+          event_session_id: rawPayload.event_session_id || normalized.event_session_id || null,
           activity_id: resolvedActivityId,
           provider: normalized.provider || providerName,
           external_result_id: normalized.external_result_id,
+          answers: rawPayload.answers || null,
+          question_ids: rawPayload.question_ids || null,
           raw_score: normalized.raw_score,
           max_score: normalized.max_score,
           completion_status: normalized.completion_status || 'completed',
@@ -64,11 +68,9 @@ export const quizService = {
         }
       });
 
-      if (fnErr) {
-        throw new Error(fnErr.message || 'Failed to submit quiz result to server');
-      }
-      if (!fnData?.success) {
-        throw new Error(fnData?.error || 'Quiz submission rejected by server');
+      if (fnErr || !fnData?.success) {
+        const msg = await parseEdgeFunctionError(fnErr, fnData, 'Failed to submit quiz result to server');
+        throw new Error(msg);
       }
       if (fnData?.duplicate) {
         throw new Error(`Duplicate submission detected: ${normalized.external_result_id}`);
@@ -77,6 +79,7 @@ export const quizService = {
       return {
         success: true,
         data: fnData.quiz_result || normalized,
+        graded_server_side: Boolean(fnData.graded_server_side),
         scoring: {
           points: fnData.awarded_points,
           transaction: fnData.transaction
@@ -207,5 +210,144 @@ export const quizService = {
       results = results.filter((r) => r.participant_id === filter.participantId);
     }
     return results;
+  },
+
+  /**
+   * Fetch shared session state, sanitized questions (without correct_index),
+   * persistent DB attempt, and existing submission check.
+   */
+  async getSessionQuiz({ eventSessionId = null, participantId = null, activityId = '11111111-1111-1111-1111-111111111111' } = {}) {
+    if (isLiveSupabaseMode()) {
+      const { data, error } = await supabase.functions.invoke('process-quiz-result', {
+        body: {
+          action: 'get_session_quiz',
+          event_session_id: eventSessionId,
+          participant_id: participantId,
+          activity_id: resolveActivityUuid(activityId)
+        }
+      });
+      if (error || !data?.success) {
+        const msg = await parseEdgeFunctionError(error, data, 'Failed to load shared quiz session');
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    return {
+      success: true,
+      session: {
+        id: eventSessionId || 'session-local-default',
+        event_code: 'SAMVITYA-2026',
+        event_name: 'samVITya 2026 Championship',
+        activity_id: activityId,
+        status: 'live',
+        quiz_mode: 'self_paced',
+        current_question_index: 0,
+        allow_multiple_attempts: false
+      },
+      questions: questionBankService.getRandomizedQuizQuestions(activityId, 10, `${participantId || 'anon'}:default`),
+      attempt: { id: `att-local-${participantId || 'guest'}` },
+      existing_result: null
+    };
+  },
+
+  async listEventSessions() {
+    if (!isLiveSupabaseMode()) return [];
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: { action: 'list_sessions' }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to list event sessions');
+      throw new Error(msg);
+    }
+    return data.sessions || [];
+  },
+
+  async createEventSession({ event_name, event_password, activity_id = '11111111-1111-1111-1111-111111111111', quiz_mode = 'self_paced', allow_multiple_attempts = false }) {
+    if (!isLiveSupabaseMode()) return null;
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: { action: 'create_session', event_name, event_password, activity_id, quiz_mode, allow_multiple_attempts }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to create event session');
+      throw new Error(msg);
+    }
+    return data.session;
+  },
+
+  async updateEventSessionState({ session_id, status, quiz_mode, current_question_index, allow_multiple_attempts }) {
+    if (!isLiveSupabaseMode()) return null;
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: { action: 'update_session_state', session_id, status, quiz_mode, current_question_index, allow_multiple_attempts }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to update quiz session state');
+      throw new Error(msg);
+    }
+    return data.session;
+  },
+
+  async listAdminQuestions(activityId = '11111111-1111-1111-1111-111111111111') {
+    if (!isLiveSupabaseMode()) {
+      return questionBankService.getQuestions(activityId);
+    }
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: { action: 'list_questions', activity_id: resolveActivityUuid(activityId) }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to load questions');
+      throw new Error(msg);
+    }
+    return (data.questions || []).map((q) => ({
+      ...q,
+      correctIndex: q.correct_index,
+      activityId: q.activity_id
+    }));
+  },
+
+  async upsertAdminQuestion({ id, activityId, prompt, options, correctIndex, points }) {
+    if (!isLiveSupabaseMode()) {
+      if (id) {
+        questionBankService.updateQuestion(id, { prompt, options, correctIndex, points });
+        return { id, prompt, options, correctIndex, points };
+      }
+      return questionBankService.addQuestion({ activityId, prompt, options, correctIndex, points });
+    }
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: {
+        action: 'upsert_question',
+        id,
+        activity_id: resolveActivityUuid(activityId),
+        prompt,
+        options,
+        correct_index: Number(correctIndex),
+        points: Number(points) || 10
+      }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to save question');
+      throw new Error(msg);
+    }
+    return data.question;
+  },
+
+  async deleteAdminQuestion(id) {
+    if (!isLiveSupabaseMode()) {
+      return questionBankService.deleteQuestion(id);
+    }
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      headers: { 'x-admin-user': 'ADMIN2026' },
+      body: { action: 'delete_question', id }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to delete question');
+      throw new Error(msg);
+    }
+    return true;
   }
 };

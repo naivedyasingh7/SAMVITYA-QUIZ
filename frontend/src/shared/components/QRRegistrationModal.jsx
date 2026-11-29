@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import QRCode from 'qrcode';
 import confetti from 'canvas-confetti';
-import { X, CheckCircle, QrCode, Sparkles, User, Mail, School, Copy, Download } from 'lucide-react';
-import { storage } from '../utils/storage.js';
+import { X, CheckCircle, Sparkles, User, Mail, School, Copy, Download, Lock, AlertCircle } from 'lucide-react';
+import { useAuth } from '../hooks/useAuth.js';
 
 export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
+  const { registerParticipant } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [eventPassword, setEventPassword] = useState('');
   const [organization, setOrganization] = useState('');
+  const [error, setError] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredData, setRegisteredData] = useState(null);
   const [qrDataUrl, setQrDataUrl] = useState('');
@@ -17,29 +20,28 @@ export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!fullName || !email) return;
+    setError(null);
+    if (!fullName.trim() || !email.trim() || !eventPassword.trim()) {
+      setError('Full Name, Email, and Event Password are required.');
+      return;
+    }
 
     setIsSubmitting(true);
-    // Generate code matching the schema: EVT26-Pxxxx
-    const randomCode = `EVT26-P${Math.floor(1000 + Math.random() * 9000)}`;
-    const newParticipant = {
-      id: crypto.randomUUID ? crypto.randomUUID() : `usr-${Date.now()}`,
-      participant_code: randomCode,
-      full_name: fullName,
-      email: email,
-      organization: organization || 'VIT B University',
-      total_points: 0,
-      online_points: 0,
-      offline_points: 0,
-      created_at: new Date().toISOString()
-    };
-
     try {
+      const created = await registerParticipant({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        eventPassword: eventPassword.trim(),
+        organization: organization.trim()
+      });
+
       const qrUrl = await QRCode.toDataURL(
         JSON.stringify({
-          code: randomCode,
-          name: fullName,
-          email: email
+          id: created.id,
+          code: created.code || created.participant_code,
+          name: created.name || fullName.trim(),
+          email: created.email || email.trim(),
+          session: created.eventSessionId
         }),
         {
           width: 280,
@@ -51,20 +53,22 @@ export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
         }
       );
 
-      // Save to local storage for returning participant recognition
-      storage.set('participant_session', newParticipant);
-      setRegisteredData(newParticipant);
-      setQrDataUrl(qrUrl);
-      onRegistered?.(newParticipant);
+      const badgePayload = {
+        ...created,
+        participant_code: created.code || created.participant_code
+      };
 
-      // Fire celebratory confetti!
+      setRegisteredData(badgePayload);
+      setQrDataUrl(qrUrl);
+      onRegistered?.(badgePayload);
+
       confetti({
         particleCount: 80,
         spread: 70,
         origin: { y: 0.6 }
       });
     } catch (err) {
-      console.error('Failed to generate QR code', err);
+      setError(err.message || 'Registration failed');
     } finally {
       setIsSubmitting(false);
     }
@@ -109,6 +113,13 @@ export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
               </p>
             </div>
 
+            {error && (
+              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <span>{error}</span>
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-gray-300 mb-1.5">
@@ -146,7 +157,24 @@ export function QRRegistrationModal({ isOpen, onClose, onRegistered }) {
 
               <div>
                 <label className="block text-xs font-mono uppercase tracking-wider text-gray-300 mb-1.5">
-                  College / Department
+                  Event Access Password <span className="text-pink-400">*</span>
+                </label>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                  <input
+                    type="password"
+                    required
+                    value={eventPassword}
+                    onChange={(e) => setEventPassword(e.target.value)}
+                    placeholder="Shared event password (e.g. SAMVITYA2026)"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 text-sm font-mono transition-all"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-mono uppercase tracking-wider text-gray-300 mb-1.5">
+                  College / Team Name
                 </label>
                 <div className="relative">
                   <School className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />

@@ -4,7 +4,7 @@ import { participantService } from '../services/participantService.js';
 import { leaderboardService } from '../../leaderboard/services/leaderboardService.js';
 import { activityService } from '../../admin-system/services/activityService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import { Award, Zap, Target, History, Trophy, User, Users, Sparkles, CheckCircle, Radio, PlayCircle, Copy, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -20,6 +20,7 @@ export default function ParticipantDashboard() {
 
   const isTeamSession = Boolean(currentUser?.isTeam);
   const activeIdentifier = currentUser?.code || currentUser?.username || currentUser?.id || null;
+  const activeSessionId = currentUser?.eventSessionId || null;
 
   const loadData = async () => {
     try {
@@ -29,7 +30,7 @@ export default function ParticipantDashboard() {
             teamId: currentUser.teamId || currentUser.id,
             teamUsername: currentUser.teamUsername || currentUser.username
           }),
-          leaderboardService.getRankings()
+          leaderboardService.getRankings({ eventSessionId: activeSessionId })
         ]);
         setTeamData(td);
         setLeaderboard(lb);
@@ -41,7 +42,8 @@ export default function ParticipantDashboard() {
         }
         const p = await participantService.getProfile(activeIdentifier);
         const h = await participantService.getMyHistory(p?.id || activeIdentifier);
-        const lb = await leaderboardService.getRankings();
+        const sessionForQuery = p?.event_session_id || activeSessionId;
+        const lb = await leaderboardService.getRankings({ eventSessionId: sessionForQuery });
         const allActs = await activityService.listActivities();
         const games = (allActs || []).filter(
           (a) => a.type === 'offline_challenge' || a.activity_type === 'offline_game'
@@ -63,12 +65,30 @@ export default function ParticipantDashboard() {
     const unsubscribe = eventStore.subscribe(() => {
       loadData();
     });
-    const timer = isLiveSupabaseMode() ? setInterval(loadData, 5000) : null;
+    let channel = null;
+    const timer = isLiveSupabaseMode() ? setInterval(loadData, 10000) : null;
+    if (isLiveSupabaseMode() && supabase?.channel) {
+      const sessFilter = activeSessionId ? `event_session_id=eq.${activeSessionId}` : undefined;
+      channel = supabase
+        .channel(`participant-dash-${activeIdentifier || 'guest'}`)
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'leaderboard', ...(sessFilter ? { filter: sessFilter } : {}) },
+          () => loadData()
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'points_transactions', ...(sessFilter ? { filter: sessFilter } : {}) },
+          () => loadData()
+        )
+        .subscribe();
+    }
     return () => {
       unsubscribe();
       if (timer) clearInterval(timer);
+      if (channel && supabase?.removeChannel) supabase.removeChannel(channel);
     };
-  }, [activeIdentifier, isTeamSession, currentUser?.teamUsername]);
+  }, [activeIdentifier, isTeamSession, currentUser?.teamUsername, activeSessionId]);
 
   if (isTeamSession) {
     const team = teamData || {
@@ -529,7 +549,11 @@ export default function ParticipantDashboard() {
             </div>
 
             <Link
-              to={`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${pData.id}`}
+              to={`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${pData.id}${
+                pData.event_session_id || activeSessionId
+                  ? `&sid=${pData.event_session_id || activeSessionId}`
+                  : ''
+              }`}
               className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center gap-2"
             >
               <PlayCircle className="w-4 h-4" />

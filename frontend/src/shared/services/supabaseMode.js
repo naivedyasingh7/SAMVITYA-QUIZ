@@ -16,4 +16,15 @@ export function isLiveSupabaseMode() {
   }
 }
 
+export async function parseEdgeFunctionError(error, data, fallbackMessage = 'Request failed') {
+  if (data?.error) return data.error;
+  try {
+    if (error?.context && typeof error.context.json === 'function') {
+      const payload = await error.context.clone().json().catch(() => null);
+      if (payload?.error) return payload.error;
+    }
+  } catch (_) {}
+  return error?.message || fallbackMessage;
+}
+
 export { supabase };

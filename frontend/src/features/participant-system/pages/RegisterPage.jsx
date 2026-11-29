@@ -14,10 +14,12 @@ export default function RegisterPage() {
 
   // Individual login form state
   const [codeOrEmail, setCodeOrEmail] = useState('');
+  const [loginEventPassword, setLoginEventPassword] = useState('');
 
   // Registration form state
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
+  const [eventPassword, setEventPassword] = useState('');
   const [organization, setOrganization] = useState('');
 
   const [error, setError] = useState(null);
@@ -58,7 +60,10 @@ export default function RegisterPage() {
 
     setIsLoading(true);
     try {
-      await loginParticipant({ codeOrEmail: codeOrEmail.trim() });
+      await loginParticipant({
+        codeOrEmail: codeOrEmail.trim(),
+        eventPassword: loginEventPassword.trim()
+      });
       navigate('/participant/dashboard');
     } catch (err) {
       setError(err.message || 'Login failed');
@@ -70,8 +75,8 @@ export default function RegisterPage() {
   const handleRegisterSubmit = async (e) => {
     e?.preventDefault();
     setError(null);
-    if (!fullName.trim() || !regEmail.trim()) {
-      setError('Full Name and Email are required.');
+    if (!fullName.trim() || !regEmail.trim() || !eventPassword.trim()) {
+      setError('Full Name, Email, and Event Access Password are required.');
       return;
     }
 
@@ -80,9 +85,11 @@ export default function RegisterPage() {
       const created = await registerParticipant({
         fullName: fullName.trim(),
         email: regEmail.trim(),
+        eventPassword: eventPassword.trim(),
         organization: organization.trim()
       });
-      navigate(`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${created.id}`);
+      const sessParam = created.eventSessionId ? `&sid=${created.eventSessionId}` : '';
+      navigate(`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${created.id}${sessParam}`);
     } catch (err) {
       setError(err.message || 'Registration failed');
     } finally {
@@ -200,10 +207,10 @@ export default function RegisterPage() {
             </Button>
           </form>
         ) : tab === 'login' ? (
-          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs">
+          <form onSubmit={handleLoginSubmit} className="space-y-4 text-xs" autoComplete="off">
             <div>
               <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1.5 text-[11px]">
-                Participant Username or Email
+                Participant Username or Email *
               </label>
               <input
                 type="text"
@@ -211,6 +218,19 @@ export default function RegisterPage() {
                 value={codeOrEmail}
                 onChange={(e) => setCodeOrEmail(e.target.value)}
                 placeholder="e.g. P001 or alex.mercer@example.com"
+                className="glass-input w-full px-3 py-2 text-xs font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1.5 text-[11px]">
+                Event Access Password (Optional / Multi-Event)
+              </label>
+              <input
+                type="password"
+                value={loginEventPassword}
+                onChange={(e) => setLoginEventPassword(e.target.value)}
+                placeholder="Enter event passcode (e.g. SAMVITYA2026)"
                 className="glass-input w-full px-3 py-2 text-xs font-mono"
               />
             </div>
@@ -224,7 +244,7 @@ export default function RegisterPage() {
             </Button>
           </form>
         ) : (
-          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs">
+          <form onSubmit={handleRegisterSubmit} className="space-y-3.5 text-xs" autoComplete="off">
             <div>
               <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1 text-[11px]">
                 Full Name *
@@ -255,6 +275,23 @@ export default function RegisterPage() {
 
             <div>
               <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1 text-[11px]">
+                Event Access Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={eventPassword}
+                onChange={(e) => setEventPassword(e.target.value)}
+                placeholder="Shared event password (e.g. SAMVITYA2026)"
+                className="glass-input w-full px-3 py-2 text-xs font-mono"
+              />
+              <span className="text-[10px] text-slate-400 mt-1 block">
+                Everyone entering the same event password joins the same live quiz session and shared leaderboard.
+              </span>
+            </div>
+
+            <div>
+              <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1 text-[11px]">
                 Team Name (Optional)
               </label>
               <input
@@ -271,7 +308,7 @@ export default function RegisterPage() {
               disabled={isLoading}
               className="w-full py-2.5 text-xs font-semibold"
             >
-              {isLoading ? 'Generating Username...' : 'Register & Get Participant Pass (P00x)'}
+              {isLoading ? 'Joining Event Session...' : 'Register & Enter Quiz Session'}
             </Button>
           </form>
         )}

@@ -7,6 +7,30 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS"
 };
 
+function seededRandom(seedStr: string): () => number {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < seedStr.length; i++) {
+    h ^= seedStr.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return () => {
+    h += 0x6d2b79f5;
+    let t = Math.imul(h ^ (h >>> 15), 1 | h);
+    t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
+  const arr = [...items];
+  const rand = seededRandom(seedStr);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -20,30 +44,224 @@ serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const body = await req.json();
+    const action = body.action || "submit_result";
+
+    // Fetch sanitized quiz session + questions (WITHOUT correct_index) + persistent attempt/existing submission
+    if (action === "get_session_quiz") {
+      const requestedSessionId = body.event_session_id || null;
+      const participantId = body.participant_id || null;
+
+      let sessionQuery = supabase.from("event_sessions").select("*");
+      if (requestedSessionId) {
+        sessionQuery = sessionQuery.eq("id", requestedSessionId);
+      } else {
+        sessionQuery = sessionQuery.eq("is_default_public", true);
+      }
+      const { data: session, error: sessErr } = await sessionQuery.maybeSingle();
+      if (sessErr) throw sessErr;
+      if (!session) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Event quiz session not found" }),
+          { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const resolvedActivityId = body.activity_id || session.activity_id || "11111111-1111-1111-1111-111111111111";
+
+      const { data: activity } = await supabase
+        .from("activities")
+        .select("*")
+        .eq("id", resolvedActivityId)
+        .maybeSingle();
+
+      // Load active questions WITHOUT correct_index so answers never leak to browser
+      const { data: allQuestions, error: qErr } = await supabase
+        .from("quiz_questions")
+        .select("id, activity_id, prompt, options, points, sort_order")
+        .eq("activity_id", resolvedActivityId)
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("id", { ascending: true });
+
+      if (qErr) throw qErr;
+
+      let servedQuestions = allQuestions || [];
+      if (session.quiz_mode !== "admin_paced" && servedQuestions.length > 10) {
+        const seedKey = `${session.id}:${participantId || "guest"}:${resolvedActivityId}`;
+        servedQuestions = deterministicShuffle(servedQuestions, seedKey).slice(0, 10);
+      }
+
+      let attempt = null;
+      let existingResult = null;
+
+      if (participantId) {
+        // Check participant belongs to this session
+        const { data: participantRow } = await supabase
+          .from("participants")
+          .select("id, event_session_id, participant_code, full_name")
+          .eq("id", participantId)
+          .maybeSingle();
+
+        if (!participantRow) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Registered participant record not found" }),
+            { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        if (participantRow.event_session_id && participantRow.event_session_id !== session.id) {
+          return new Response(
+            JSON.stringify({ success: false, error: "Participant is registered under a different event session." }),
+            { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        if (!session.allow_multiple_attempts) {
+          const { data: completedResult } = await supabase
+            .from("quiz_results")
+            .select("*")
+            .eq("event_session_id", session.id)
+            .eq("participant_id", participantId)
+            .eq("activity_id", resolvedActivityId)
+            .eq("completion_status", "completed")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          existingResult = completedResult || null;
+        }
+
+        // Reuse existing in_progress or completed attempt row stored in DB rather than generating new client IDs per load
+        const { data: existingAttempt } = await supabase
+          .from("quiz_attempts")
+          .select("*")
+          .eq("event_session_id", session.id)
+          .eq("participant_id", participantId)
+          .eq("activity_id", resolvedActivityId)
+          .order("started_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (existingAttempt && (!session.allow_multiple_attempts || existingAttempt.status === "in_progress")) {
+          attempt = existingAttempt;
+        } else {
+          const { data: createdAttempt, error: createAttErr } = await supabase
+            .from("quiz_attempts")
+            .insert({
+              participant_id: participantId,
+              activity_id: resolvedActivityId,
+              event_session_id: session.id,
+              status: "in_progress"
+            })
+            .select()
+            .single();
+          if (createAttErr) throw createAttErr;
+          attempt = createdAttempt;
+        }
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          session,
+          activity,
+          questions: servedQuestions,
+          attempt,
+          existing_result: existingResult
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Default: Submit & validate quiz answers server-side
     const {
       attempt_id,
       participant_id,
+      event_session_id,
       activity_id,
-      provider = "internal",
+      provider = "native",
       external_result_id,
+      answers,
+      question_ids,
       raw_score,
       max_score,
       completion_status = "completed",
       metadata = {}
-    } = await req.json();
+    } = body;
 
-    if (!participant_id || !activity_id || !external_result_id) {
+    if (!participant_id || !activity_id) {
       return new Response(
-        JSON.stringify({ success: false, error: "participant_id, activity_id, and external_result_id are required" }),
+        JSON.stringify({ success: false, error: "participant_id and activity_id are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Check if leaderboard is locked
+    // Verify participant & session ownership
+    const { data: participant, error: pErr } = await supabase
+      .from("participants")
+      .select("id, event_session_id, status")
+      .eq("id", participant_id)
+      .maybeSingle();
+
+    if (pErr || !participant) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Participant not found in database" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (participant.status !== "active") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Participant is not active in this event" }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const resolvedSessionId =
+      event_session_id || participant.event_session_id || "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+
+    if (participant.event_session_id && participant.event_session_id !== resolvedSessionId) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Cross-session submission rejected: participant belongs to a different event." }),
+        { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Verify session state (waiting / live / ended)
+    const { data: session, error: sessErr } = await supabase
+      .from("event_sessions")
+      .select("*")
+      .eq("id", resolvedSessionId)
+      .maybeSingle();
+
+    if (sessErr || !session) {
+      return new Response(
+        JSON.stringify({ success: false, error: "Event session not found" }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (session.status === "waiting") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Quiz has not started yet. Please wait for the host to start." }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (session.status === "ended") {
+      return new Response(
+        JSON.stringify({ success: false, error: "This quiz session has ended and no longer accepts answers." }),
+        { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Check if leaderboard is locked for this event session
     const { data: lockRow } = await supabase
       .from("winner_declarations")
       .select("is_locked")
       .eq("is_locked", true)
+      .or(`event_session_id.eq.${resolvedSessionId},event_session_id.is.null`)
+      .limit(1)
       .maybeSingle();
 
     if (lockRow?.is_locked) {
@@ -53,17 +271,47 @@ serve(async (req) => {
       );
     }
 
+    // Prevent duplicate attempts per participant in the same session when allow_multiple_attempts is false
+    if (!session.allow_multiple_attempts) {
+      const { data: existingForParticipant } = await supabase
+        .from("quiz_results")
+        .select("*")
+        .eq("event_session_id", resolvedSessionId)
+        .eq("participant_id", participant_id)
+        .eq("activity_id", activity_id)
+        .eq("completion_status", "completed")
+        .limit(1)
+        .maybeSingle();
+
+      if (existingForParticipant) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            duplicate: true,
+            existing_result: existingForParticipant,
+            error: "You have already submitted your quiz for this session."
+          }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
+    const finalExternalId =
+      !session.allow_multiple_attempts && provider === "native"
+        ? `NATIVE-${resolvedSessionId}-${participant_id}-${activity_id}`
+        : (external_result_id || `EXT-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+
     // Idempotency check on (activity_id, external_result_id)
     const { data: existingResult } = await supabase
       .from("quiz_results")
-      .select("id")
+      .select("*")
       .eq("activity_id", activity_id)
-      .eq("external_result_id", external_result_id)
+      .eq("external_result_id", finalExternalId)
       .maybeSingle();
 
     if (existingResult) {
       return new Response(
-        JSON.stringify({ success: true, duplicate: true, message: "Result already processed" }),
+        JSON.stringify({ success: true, duplicate: true, quiz_result: existingResult, message: "Result already processed" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -75,13 +323,76 @@ serve(async (req) => {
       .single();
 
     const maxPts = Number(activity?.max_points || 100);
-    const safeMaxScore = Math.max(1, Number(max_score || 100));
-    const boundedRaw = Math.max(0, Math.min(safeMaxScore, Number(raw_score || 0)));
+
+    let boundedRaw = 0;
+    let safeMaxScore = 100;
+    let correctCount = Number(metadata?.correct_answers || 0);
+    let gradedServerSide = false;
+
+    const hasAnswersPayload = answers && typeof answers === "object" && !Array.isArray(answers);
+
+    // Server-side grading whenever native quiz or answers object is provided (never trust client raw_score)
+    if (provider === "native" || hasAnswersPayload) {
+      const candidateIds = Array.isArray(question_ids) && question_ids.length > 0
+        ? question_ids.map(String)
+        : Object.keys(answers || {});
+
+      if (candidateIds.length === 0) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Submitted answers cannot be empty for native quiz verification" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: dbQuestions, error: qFetchErr } = await supabase
+        .from("quiz_questions")
+        .select("id, options, correct_index, points")
+        .in("id", candidateIds)
+        .eq("is_active", true);
+
+      if (qFetchErr) throw qFetchErr;
+
+      if (!dbQuestions || dbQuestions.length === 0) {
+        return new Response(
+          JSON.stringify({ success: false, error: "No valid active questions found for server-side verification" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      let serverEarned = 0;
+      let serverMax = 0;
+      let serverCorrect = 0;
+
+      for (const q of dbQuestions) {
+        const pts = Number(q.points) || 10;
+        serverMax += pts;
+        const selectedIdx = (answers || {})[q.id];
+        if (
+          typeof selectedIdx === "number" &&
+          Number.isInteger(selectedIdx) &&
+          selectedIdx >= 0 &&
+          Array.isArray(q.options) &&
+          selectedIdx < q.options.length &&
+          selectedIdx === Number(q.correct_index)
+        ) {
+          serverEarned += pts;
+          serverCorrect += 1;
+        }
+      }
+
+      boundedRaw = serverEarned;
+      safeMaxScore = Math.max(1, serverMax);
+      correctCount = serverCorrect;
+      gradedServerSide = true;
+    } else {
+      safeMaxScore = Math.max(1, Number(max_score || 100));
+      boundedRaw = Math.max(0, Math.min(safeMaxScore, Number(raw_score || 0)));
+    }
+
     const awardedPoints = completion_status === "disqualified"
       ? 0
       : Math.round((boundedRaw / safeMaxScore) * maxPts);
 
-    // Ensure quiz_attempts parent row exists to satisfy FK quiz_results_attempt_id_fkey
     const resolvedAttemptId = attempt_id || crypto.randomUUID();
     const { error: attErr } = await supabase
       .from("quiz_attempts")
@@ -89,36 +400,43 @@ serve(async (req) => {
         id: resolvedAttemptId,
         participant_id,
         activity_id,
+        event_session_id: resolvedSessionId,
         status: completion_status === "completed" ? "completed" : "abandoned",
         completed_at: new Date().toISOString()
       });
 
     if (attErr) throw attErr;
 
-    // Insert quiz_results row
     const { data: quizResult, error: resErr } = await supabase
       .from("quiz_results")
       .insert({
         attempt_id: resolvedAttemptId,
         participant_id,
         activity_id,
+        event_session_id: resolvedSessionId,
         provider,
-        external_result_id,
+        external_result_id: finalExternalId,
         raw_score: boundedRaw,
         max_score: safeMaxScore,
         completion_status,
-        metadata
+        answers: hasAnswersPayload ? answers : {},
+        submitted_at: new Date().toISOString(),
+        metadata: {
+          ...(metadata || {}),
+          correct_answers: correctCount,
+          graded_server_side: gradedServerSide
+        }
       })
       .select()
       .single();
 
     if (resErr) throw resErr;
 
-    // Append immutable points_transactions row (trigger updates leaderboard automatically)
     const { data: tx, error: txErr } = await supabase
       .from("points_transactions")
       .insert({
         participant_id,
+        event_session_id: resolvedSessionId,
         activity_id,
         quiz_result_id: quizResult.id,
         points: awardedPoints,
@@ -131,7 +449,13 @@ serve(async (req) => {
     if (txErr) throw txErr;
 
     return new Response(
-      JSON.stringify({ success: true, awarded_points: awardedPoints, quiz_result: quizResult, transaction: tx }),
+      JSON.stringify({
+        success: true,
+        awarded_points: awardedPoints,
+        graded_server_side: gradedServerSide,
+        quiz_result: quizResult,
+        transaction: tx
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

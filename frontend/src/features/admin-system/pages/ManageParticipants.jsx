@@ -5,7 +5,7 @@ import { adminService } from '../services/adminService.js';
 import { activityService } from '../services/activityService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import { Users, Search, Plus, Minus, X, CheckCircle, AlertCircle, Award } from 'lucide-react';
 
 export default function ManageParticipants() {
@@ -49,10 +49,19 @@ export default function ManageParticipants() {
   useEffect(() => {
     loadParticipants();
     const unsub = eventStore.subscribe(() => loadParticipants());
-    const timer = isLiveSupabaseMode() ? setInterval(loadParticipants, 5000) : null;
+    let channel = null;
+    const timer = isLiveSupabaseMode() ? setInterval(loadParticipants, 10000) : null;
+    if (isLiveSupabaseMode() && supabase?.channel) {
+      channel = supabase
+        .channel('admin-participants-realtime')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadParticipants())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'points_transactions' }, () => loadParticipants())
+        .subscribe();
+    }
     return () => {
       unsub();
       if (timer) clearInterval(timer);
+      if (channel && supabase?.removeChannel) supabase.removeChannel(channel);
     };
   }, []);
 

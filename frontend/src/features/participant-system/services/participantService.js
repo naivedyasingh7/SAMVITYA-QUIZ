@@ -1,21 +1,25 @@
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, parseEdgeFunctionError, supabase } from '../../../shared/services/supabaseMode.js';
 
 export const participantService = {
   /**
-   * Register new participant or recognize returning participant.
+   * Register new participant or recognize returning participant inside an Event Session.
    */
-  async register({ full_name, email, phone = '', organization = '', track = 'General Tech' }) {
+  async register({ full_name, email, phone = '', organization = '', track = 'General Tech', event_password = '' }) {
     if (isLiveSupabaseMode()) {
       const { data, error } = await supabase.functions.invoke('register-participant', {
-        body: { full_name, email, phone, organization }
+        body: { full_name, email, phone, organization, event_password }
       });
-      if (error) throw new Error(error.message || 'Registration failed');
-      if (!data?.success) throw new Error(data?.error || 'Registration failed');
+      if (error || !data?.success) {
+        const msg = await parseEdgeFunctionError(error, data, 'Registration failed');
+        throw new Error(msg);
+      }
       const p = data.data;
       return {
         ...p,
-        username: p.participant_code
+        username: p.participant_code,
+        event_session_id: p.event_session_id || data.session?.id || null,
+        eventSession: data.session || null
       };
     }
 
@@ -29,6 +33,30 @@ export const participantService = {
   },
 
   /**
+   * Authenticate a returning participant by participant code or email (scoped optionally by event_password).
+   */
+  async login({ code_or_email, event_password = '' }) {
+    if (isLiveSupabaseMode()) {
+      const { data, error } = await supabase.functions.invoke('register-participant', {
+        body: { action: 'login', code_or_email, event_password }
+      });
+      if (error || !data?.success) {
+        const msg = await parseEdgeFunctionError(error, data, 'Participant login failed');
+        throw new Error(msg);
+      }
+      const p = data.data;
+      return {
+        ...p,
+        username: p.participant_code,
+        event_session_id: p.event_session_id || data.session?.id || null,
+        eventSession: data.session || null
+      };
+    }
+
+    return this.getProfile(code_or_email);
+  },
+
+  /**
    * Authenticate a team using its shared team username and password.
    */
   async loginTeam({ teamUsername, password }) {
@@ -39,20 +67,16 @@ export const participantService = {
     }
 
     if (isLiveSupabaseMode()) {
-      const { data: team, error } = await supabase
-        .from('teams')
-        .select('id, team_name, team_username, team_password')
-        .ilike('team_username', cleanUser)
-        .maybeSingle();
-
-      if (error) throw new Error(error.message);
-      if (!team || team.team_password !== cleanPass) {
-        throw new Error('Invalid team username or password.');
+      const { data, error } = await supabase.functions.invoke('register-participant', {
+        body: { action: 'team_login', team_username: cleanUser, team_password: cleanPass }
+      });
+      if (error || !data?.success) {
+        const msg = await parseEdgeFunctionError(error, data, 'Invalid team username or password.');
+        throw new Error(msg);
       }
       return {
-        id: team.id,
-        team_name: team.team_name,
-        team_username: team.team_username
+        ...data.team,
+        eventSession: data.session || null
       };
     }
 

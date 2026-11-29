@@ -1,28 +1,79 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Trophy, Crown, Medal, Search, Flame, Zap, ShieldCheck } from 'lucide-react';
 import { eventStore } from '../../shared/services/eventStore.js';
 import { leaderboardService } from '../leaderboard/services/leaderboardService.js';
-import { isLiveSupabaseMode } from '../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, supabase } from '../../shared/services/supabaseMode.js';
+import { useAuth } from '../../shared/hooks/useAuth.js';
+
+const DEFAULT_PUBLIC_SESSION_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
 
 export function LeaderboardSection({ onOpenSimulator }) {
+  const { currentUser } = useAuth();
+  const targetSessionId = currentUser?.eventSessionId || DEFAULT_PUBLIC_SESSION_ID;
+
   const [searchTerm, setSearchTerm] = useState('');
   const [entries, setEntries] = useState([]);
 
+  const refresh = useCallback(async () => {
+    try {
+      const list = await leaderboardService.getRankings({
+        limit: 50,
+        eventSessionId: targetSessionId
+      });
+      setEntries(list || []);
+    } catch (_) {}
+  }, [targetSessionId]);
+
   useEffect(() => {
-    const refresh = async () => {
-      try {
-        const list = await leaderboardService.getRankings({ limit: 50 });
-        setEntries(list || []);
-      } catch (_) {}
-    };
     refresh();
     const unsub = eventStore.subscribe(refresh);
-    const timer = isLiveSupabaseMode() ? setInterval(refresh, 5000) : null;
+
+    let channel = null;
+    let pollTimer = null;
+
+    if (isLiveSupabaseMode()) {
+      if (supabase && typeof supabase.channel === 'function') {
+        let subscribedOnce = false;
+        channel = supabase
+          .channel(`landing-lb-${targetSessionId}`)
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'leaderboard',
+              filter: `event_session_id=eq.${targetSessionId}`
+            },
+            () => refresh()
+          )
+          .on(
+            'postgres_changes',
+            {
+              event: '*',
+              schema: 'public',
+              table: 'points_transactions',
+              filter: `event_session_id=eq.${targetSessionId}`
+            },
+            () => refresh()
+          )
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              if (subscribedOnce) refresh();
+              subscribedOnce = true;
+            }
+          });
+      }
+      pollTimer = setInterval(refresh, 12000);
+    }
+
     return () => {
       unsub();
-      if (timer) clearInterval(timer);
+      if (pollTimer) clearInterval(pollTimer);
+      if (channel && supabase && typeof supabase.removeChannel === 'function') {
+        supabase.removeChannel(channel);
+      }
     };
-  }, []);
+  }, [refresh, targetSessionId]);
 
   const filtered = entries.filter(
     (e) =>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BackgroundMesh } from './BackgroundMesh.jsx';
 import { HeaderNav } from './HeaderNav.jsx';
 import { HeroHackX } from './HeroHackX.jsx';
@@ -13,19 +14,34 @@ import { FAQSection } from './FAQSection.jsx';
 import { PartnersMarqueeSection } from './PartnersMarqueeSection.jsx';
 import { HackXFooter } from './HackXFooter.jsx';
 import { QRRegistrationModal } from '../../shared/components/QRRegistrationModal.jsx';
-import { QuizSimulatorModal } from '../../shared/components/QuizSimulatorModal.jsx';
 import { EventRegistrationQRModal } from '../../shared/components/EventRegistrationQRModal.jsx';
+import { useAuth } from '../../shared/hooks/useAuth.js';
 
 export default function LandingPage() {
+  const navigate = useNavigate();
+  const { currentUser } = useAuth();
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
-  const [isSimulatorOpen, setIsSimulatorOpen] = useState(false);
   const [isEventQROpen, setIsEventQROpen] = useState(false);
-  const [selectedActivity, setSelectedActivity] = useState(null);
   const [currentParticipant, setCurrentParticipant] = useState(null);
 
+  const handleOpenLiveQuiz = () => {
+    const activePartId = currentParticipant?.id || (!currentUser?.isTeam ? currentUser?.id : '');
+    const activeSessId = currentParticipant?.eventSessionId || currentUser?.eventSessionId || '';
+    if (activePartId) {
+      navigate(
+        `/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${activePartId}${activeSessId ? `&sid=${activeSessId}` : ''}`
+      );
+    } else {
+      navigate('/register');
+    }
+  };
+
   const handleLaunchActivity = (activity) => {
-    setSelectedActivity(activity);
-    setIsSimulatorOpen(true);
+    if (activity?.type === 'online_quiz') {
+      handleOpenLiveQuiz();
+    } else {
+      navigate('/activities');
+    }
   };
 
   return (
@@ -42,7 +58,7 @@ export default function LandingPage() {
         {/* Exact HackX Hero Stack with Admin vs Participant choice */}
         <HeroHackX
           onOpenRegister={() => setIsRegisterOpen(true)}
-          onOpenSimulator={() => setIsSimulatorOpen(true)}
+          onOpenSimulator={handleOpenLiveQuiz}
           onOpenEventQR={() => setIsEventQROpen(true)}
         />
 
@@ -59,7 +75,7 @@ export default function LandingPage() {
         <ActivitiesShowcase onLaunchActivity={handleLaunchActivity} />
 
         {/* Live Leaderboard & Top 3 Podium */}
-        <LeaderboardSection onOpenSimulator={() => setIsSimulatorOpen(true)} />
+        <LeaderboardSection onOpenSimulator={handleOpenLiveQuiz} />
 
         {/* System Architecture & Technical Guarantees */}
         <ArchitectureGuarantees />
@@ -87,13 +103,6 @@ export default function LandingPage() {
       <EventRegistrationQRModal
         isOpen={isEventQROpen}
         onClose={() => setIsEventQROpen(false)}
-      />
-
-      <QuizSimulatorModal
-        isOpen={isSimulatorOpen}
-        onClose={() => setIsSimulatorOpen(false)}
-        activity={selectedActivity}
-        participant={currentParticipant}
       />
 
     </div>
