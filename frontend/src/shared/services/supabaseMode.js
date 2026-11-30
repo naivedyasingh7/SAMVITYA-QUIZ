@@ -1,23 +1,20 @@
-import { supabase } from '../../../../backend/utils/supabaseClient.js';
+import { supabase, supabaseUrl, supabaseKey } from '../../../../backend/utils/supabaseClient.js';
 
-function cleanEnv(val) {
-  return String(val || '')
-    .trim()
-    .replace(/^['"]|['"]$/g, '');
+function readIsVitest() {
+  try {
+    if (import.meta.env.VITEST) return true;
+  } catch (_) {}
+  try {
+    if (typeof process !== 'undefined' && process?.env?.VITEST) return true;
+  } catch (_) {}
+  return false;
 }
 
 export function getSupabaseConnectionDiagnostics() {
   try {
-    const isVitest =
-      (typeof import.meta !== 'undefined' && Boolean(import.meta?.env?.VITEST)) ||
-      (typeof process !== 'undefined' && Boolean(process?.env?.VITEST));
-
-    const url = cleanEnv(
-      (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_SUPABASE_URL) || ''
-    );
-    const key = cleanEnv(
-      (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_SUPABASE_ANON_KEY) || ''
-    );
+    const isVitest = readIsVitest();
+    const url = supabaseUrl || '';
+    const key = supabaseKey || '';
 
     const hasUrl = Boolean(url && /^https?:\/\//i.test(url) && !url.includes('placeholder.supabase.co'));
     const hasKey = Boolean(key && key !== 'placeholder-key' && key.length > 10);

@@ -12,16 +12,25 @@ const STORAGE_KEY_ROLE = 'epms_role';
 const STORAGE_KEY_USER = 'epms_user';
 const STORAGE_KEY_LOCKOUT = 'epms_admin_lockout';
 
-// Configured via environment variables with event defaults
-const EXPECTED_ADMIN_USERNAME = (
-  (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_ADMIN_USERNAME) ||
-  'ADMIN2026'
-).trim();
+function readEnvAdminUsername() {
+  try {
+    return import.meta.env.VITE_ADMIN_USERNAME || '';
+  } catch {
+    return '';
+  }
+}
 
-const EXPECTED_ADMIN_SECRET = (
-  (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_ADMIN_PASSWORD) ||
-  'WRONGPASSWORD2026'
-);
+function readEnvAdminPassword() {
+  try {
+    return import.meta.env.VITE_ADMIN_PASSWORD || '';
+  } catch {
+    return '';
+  }
+}
+
+// Configured via environment variables with event defaults
+const EXPECTED_ADMIN_USERNAME = (readEnvAdminUsername() || 'ADMIN2026').trim();
+const EXPECTED_ADMIN_SECRET = readEnvAdminPassword() || 'WRONGPASSWORD2026';
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 30 * 1000; // 30 seconds brute-force cooldown

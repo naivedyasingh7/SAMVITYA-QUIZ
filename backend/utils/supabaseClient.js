@@ -6,16 +6,32 @@ function cleanEnvValue(val) {
     .replace(/^['"]|['"]$/g, '');
 }
 
+function readViteUrl() {
+  try {
+    return import.meta.env.VITE_SUPABASE_URL || '';
+  } catch {
+    return '';
+  }
+}
+
+function readViteKey() {
+  try {
+    return import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+  } catch {
+    return '';
+  }
+}
+
 const rawUrl =
-  cleanEnvValue(import.meta.env?.VITE_SUPABASE_URL) ||
+  cleanEnvValue(readViteUrl()) ||
   cleanEnvValue(typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_URL : '');
 
 const rawKey =
-  cleanEnvValue(import.meta.env?.VITE_SUPABASE_ANON_KEY) ||
+  cleanEnvValue(readViteKey()) ||
   cleanEnvValue(typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_ANON_KEY : '');
 
-const supabaseUrl = rawUrl || 'https://placeholder.supabase.co';
-const supabaseKey = rawKey || 'placeholder-key';
+export const supabaseUrl = rawUrl || 'https://placeholder.supabase.co';
+export const supabaseKey = rawKey || 'placeholder-key';
 
 export const supabase = createClient(supabaseUrl, supabaseKey, {
   realtime: {
