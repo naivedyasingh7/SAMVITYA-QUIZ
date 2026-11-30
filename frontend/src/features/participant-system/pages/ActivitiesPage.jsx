@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { activityService } from '../../admin-system/services/activityService.js';
 import { ActivityCard } from '../components/ActivityCard.jsx';
 import { useAuth } from '../../../shared/hooks/useAuth.js';

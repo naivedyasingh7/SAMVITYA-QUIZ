@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLeaderboard } from '../hooks/useLeaderboard.js';
 import { leaderboardService } from '../services/leaderboardService.js';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
