@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { quizService } from '../services/quizService.js';
 import { questionBankService } from '../services/questionBankService.js';
@@ -6,7 +6,7 @@ import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
 import { Card } from '../../../shared/components/Card.jsx';
 import { Button } from '../../../shared/components/Button.jsx';
-import { Trophy, AlertCircle, CheckCircle2, Check, Radio, Clock } from 'lucide-react';
+import { Trophy, AlertCircle, CheckCircle2, Check, Radio, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function QuizSimulationPage() {
   const [searchParams] = useSearchParams();
@@ -21,11 +21,21 @@ export default function QuizSimulationPage() {
   const [attemptId, setAttemptId] = useState(() => searchParams.get('aid') || '');
   const [questions, setQuestions] = useState([]);
   const [selectedAnswers, setSelectedAnswers] = useState({});
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+  const advanceTimerRef = useRef(null);
   const [isLoadingSession, setIsLoadingSession] = useState(Boolean(participantId));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionResult, setSubmissionResult] = useState(null);
   const [errorMessage, setErrorMessage] = useState(null);
   const [realtimeStatus, setRealtimeStatus] = useState('CONNECTING');
+
+  useEffect(() => {
+    return () => {
+      if (advanceTimerRef.current) {
+        clearTimeout(advanceTimerRef.current);
+      }
+    };
+  }, []);
 
   const loadSessionQuiz = useCallback(async () => {
     if (!participantId) {
@@ -135,9 +145,37 @@ export default function QuizSimulationPage() {
     );
   }
 
-  const handleSelectAnswer = (qId, optionIdx) => {
-    if (submissionResult) return;
+  const isAdminPaced = sessionState?.quiz_mode === 'admin_paced';
+  const maxIdx = Math.max(0, questions.length - 1);
+  const activeQuestionIdx = isAdminPaced
+    ? Math.min(maxIdx, Math.max(0, Number(sessionState?.current_question_index) || 0))
+    : Math.min(maxIdx, Math.max(0, currentQuestionIdx));
+  const activeQuestion = questions.length > 0 ? questions[activeQuestionIdx] : null;
+  const answeredCount = Object.keys(selectedAnswers).length;
+  const isLastQuestion = questions.length > 0 && activeQuestionIdx === questions.length - 1;
+
+  const goToQuestion = (targetIdx) => {
+    if (advanceTimerRef.current) {
+      clearTimeout(advanceTimerRef.current);
+      advanceTimerRef.current = null;
+    }
+    setCurrentQuestionIdx(Math.min(maxIdx, Math.max(0, targetIdx)));
+  };
+
+  const handleSelectAnswer = (qId, optionIdx, questionIdx = activeQuestionIdx) => {
+    if (submissionResult || isSubmitting) return;
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
+
+    if (!isAdminPaced && questionIdx < questions.length - 1) {
+      if (advanceTimerRef.current) {
+        clearTimeout(advanceTimerRef.current);
+      }
+      const nextIdx = questionIdx + 1;
+      advanceTimerRef.current = setTimeout(() => {
+        setCurrentQuestionIdx(nextIdx);
+        advanceTimerRef.current = null;
+      }, 200);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -195,14 +233,6 @@ export default function QuizSimulationPage() {
     }
   };
 
-  const isAdminPaced = sessionState?.quiz_mode === 'admin_paced';
-  const safeQuestionIdx = Math.min(
-    Math.max(0, questions.length - 1),
-    Math.max(0, Number(sessionState?.current_question_index) || 0)
-  );
-  const displayedQuestions =
-    isAdminPaced && questions.length > 0 ? [questions[safeQuestionIdx]] : questions;
-
   return (
     <div className="max-w-3xl mx-auto px-4 py-8 space-y-6">
       {/* Top Banner */}
@@ -224,8 +254,8 @@ export default function QuizSimulationPage() {
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
             {isAdminPaced
-              ? `Synced Question #${safeQuestionIdx + 1} of ${questions.length}. Server-verified scoring into your shared event leaderboard.`
-              : 'Foundational technical questions graded securely on the server into your shared event leaderboard.'}
+              ? `Synced Question #${activeQuestionIdx + 1} of ${questions.length}. Server-verified scoring into your shared event leaderboard.`
+              : `Question ${questions.length > 0 ? activeQuestionIdx + 1 : 0} of ${questions.length || 10}. Selecting an option automatically moves to the next question.`}
           </p>
         </div>
 
@@ -341,73 +371,155 @@ export default function QuizSimulationPage() {
           </Link>
         </Card>
       ) : (
-        /* Questions Form */
+        /* One-by-One Question Form */
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center justify-between text-xs px-1">
-            <span className="text-slate-400">
-              {isAdminPaced
-                ? `Synced Live Question ${safeQuestionIdx + 1} of ${questions.length}:`
-                : 'Select the best answer for each question:'}
-            </span>
-          </div>
-
-          {displayedQuestions.length === 0 ? (
+          {!activeQuestion ? (
             <div className="p-12 text-center glass-card border-dashed text-slate-400 text-xs">
               No questions found for this quiz. Admins can author questions in the Admin Quiz Manager.
             </div>
           ) : (
-            displayedQuestions.map((q, idx) => (
-              <Card key={q.id} className="space-y-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-2.5">
-                    <span className="px-2 py-0.5 text-xs font-mono font-medium rounded-md bg-white/[0.06] border border-white/10 text-slate-300">
-                      Q{isAdminPaced ? safeQuestionIdx + 1 : idx + 1}
-                    </span>
-                    <p className="text-xs font-semibold text-white leading-relaxed">{q.prompt}</p>
-                  </div>
-                  <span className="text-[10px] font-mono tabular-nums bg-white/[0.04] text-slate-300 px-2 py-0.5 rounded-md border border-white/10 shrink-0">
-                    {q.points || 10} pts
+            <>
+              {/* Step Progress Bar & Question Tracker */}
+              <div className="space-y-2.5 px-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono font-semibold text-indigo-300">
+                    {isAdminPaced
+                      ? `Synced Live Question ${activeQuestionIdx + 1} of ${questions.length}`
+                      : `Question ${activeQuestionIdx + 1} of ${questions.length}`}
+                  </span>
+                  <span className="text-[11px] font-mono text-slate-400">
+                    {answeredCount} / {questions.length} answered
                   </span>
                 </div>
 
-                <div className="space-y-2 pt-1">
-                  {q.options.map((opt, optIdx) => {
-                    const isSelected = selectedAnswers[q.id] === optIdx;
-                    return (
-                      <label
-                        key={optIdx}
-                        onClick={() => handleSelectAnswer(q.id, optIdx)}
-                        className={`flex items-center gap-3 p-3 border rounded-md cursor-pointer text-xs transition-colors ${isSelected
-                          ? 'border-indigo-500/70 bg-indigo-500/10 text-white font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]'
-                          : 'border-white/[0.06] hover:border-white/15 text-slate-300 bg-white/[0.02] hover:bg-white/[0.04]'
+                <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 transition-all duration-300"
+                    style={{ width: `${Math.round(((activeQuestionIdx + 1) / questions.length) * 100)}%` }}
+                  />
+                </div>
+
+                {!isAdminPaced && questions.length > 1 && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                    {questions.map((item, idx) => {
+                      const isCurrent = idx === activeQuestionIdx;
+                      const isDone = selectedAnswers[item.id] !== undefined;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => goToQuestion(idx)}
+                          className={`w-7 h-7 rounded-md text-[11px] font-mono font-semibold transition-all border ${
+                            isCurrent
+                              ? 'bg-indigo-500/25 border-indigo-400 text-white shadow-sm'
+                              : isDone
+                                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
+                                : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
                           }`}
+                          title={`Go to Question ${idx + 1}`}
+                        >
+                          {idx + 1}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Active Single Question Card */}
+              <Card key={activeQuestion.id} className="space-y-4 p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <span className="px-2.5 py-0.5 text-xs font-mono font-semibold rounded-md bg-indigo-500/15 border border-indigo-500/30 text-indigo-200 shrink-0">
+                      Q{activeQuestionIdx + 1}
+                    </span>
+                    <p className="text-sm font-semibold text-white leading-relaxed">{activeQuestion.prompt}</p>
+                  </div>
+                  <span className="text-[10px] font-mono tabular-nums bg-white/[0.04] text-slate-300 px-2 py-0.5 rounded-md border border-white/10 shrink-0">
+                    {activeQuestion.points || 10} pts
+                  </span>
+                </div>
+
+                <div className="space-y-2.5 pt-1">
+                  {activeQuestion.options.map((opt, optIdx) => {
+                    const isSelected = selectedAnswers[activeQuestion.id] === optIdx;
+                    return (
+                      <button
+                        key={optIdx}
+                        type="button"
+                        onClick={() => handleSelectAnswer(activeQuestion.id, optIdx, activeQuestionIdx)}
+                        className={`w-full text-left flex items-center gap-3 p-3.5 border rounded-lg cursor-pointer text-xs sm:text-sm transition-all ${
+                          isSelected
+                            ? 'border-indigo-400 bg-indigo-500/15 text-white font-medium shadow-[0_0_20px_rgba(99,102,241,0.18)]'
+                            : 'border-white/[0.08] hover:border-white/25 text-slate-200 bg-white/[0.02] hover:bg-white/[0.05]'
+                        }`}
                       >
-                        <input
-                          type="radio"
-                          name={`q-${q.id}`}
-                          checked={isSelected}
-                          onChange={() => handleSelectAnswer(q.id, optIdx)}
-                          className="text-indigo-500 focus:ring-indigo-400 accent-indigo-600"
-                        />
-                        <span>{opt}</span>
-                      </label>
+                        <span
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                            isSelected ? 'border-indigo-400 bg-indigo-500/30' : 'border-slate-500'
+                          }`}
+                        >
+                          {isSelected && <span className="w-2 h-2 rounded-full bg-indigo-300" />}
+                        </span>
+                        <span className="flex-1">{opt}</span>
+                      </button>
                     );
                   })}
                 </div>
-              </Card>
-            ))
-          )}
 
-          {displayedQuestions.length > 0 && (
-            <Button
-              type="submit"
-              disabled={isSubmitting || Object.keys(selectedAnswers).length === 0}
-              variant="emerald"
-              className="w-full py-2.5 text-xs font-semibold"
-            >
-              <Check className="w-3.5 h-3.5 stroke-[2]" />
-              <span>{isSubmitting ? 'Verifying & Grading on Server...' : 'Submit Quiz Answers'}</span>
-            </Button>
+                {/* Step Navigation & Footer Hint */}
+                {!isAdminPaced && (
+                  <div className="flex items-center justify-between pt-3 border-t border-white/[0.06] text-xs">
+                    <button
+                      type="button"
+                      disabled={activeQuestionIdx === 0}
+                      onClick={() => goToQuestion(activeQuestionIdx - 1)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.07] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Previous</span>
+                    </button>
+
+                    {!isLastQuestion ? (
+                      selectedAnswers[activeQuestion.id] !== undefined ? (
+                        <button
+                          type="button"
+                          onClick={() => goToQuestion(activeQuestionIdx + 1)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20 transition-colors font-medium"
+                        >
+                          <span>Next Question</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <span className="text-[11px] font-mono text-slate-400">
+                          Choose an option to continue
+                        </span>
+                      )
+                    ) : (
+                      <span className="text-[11px] font-mono text-emerald-300">
+                        Final Question — Submit when ready
+                      </span>
+                    )}
+                  </div>
+                )}
+              </Card>
+
+              {(isLastQuestion || answeredCount >= questions.length || isAdminPaced) && (
+                <Button
+                  type="submit"
+                  disabled={isSubmitting || answeredCount === 0}
+                  variant="emerald"
+                  className="w-full py-2.5 text-xs font-semibold"
+                >
+                  <Check className="w-3.5 h-3.5 stroke-[2]" />
+                  <span>
+                    {isSubmitting
+                      ? 'Verifying & Grading on Server...'
+                      : `Submit Quiz Answers (${answeredCount}/${questions.length})`}
+                  </span>
+                </Button>
+              )}
+            </>
           )}
         </form>
       )}
