@@ -122,12 +122,12 @@ export default function QuizSimulationPage() {
           <div>
             <h2 className="text-xl font-bold text-white tracking-tight">Participant Registration Required</h2>
             <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-              Enter your Name, Email, and Event Password on the Registration Portal so your participant profile links to the shared event session and live leaderboard across all devices.
+              Enter your Name and Email on the Registration Portal so your participant profile links to the shared event session and live leaderboard across all devices.
             </p>
           </div>
           <Link to="/register">
             <Button type="button" className="w-full py-2.5 text-xs font-semibold">
-              Register / Enter Event Password
+              Register / Sign In to Quiz
             </Button>
           </Link>
         </Card>

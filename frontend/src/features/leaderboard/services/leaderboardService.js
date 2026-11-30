@@ -25,7 +25,7 @@ async function resolveTargetSessionId(explicitSessionId = null) {
 export const leaderboardService = {
   /**
    * Retrieve live rankings scoped to the shared event_session_id.
-   * Ensures all participants using the same event password share the same leaderboard,
+   * Ensures all participants in the same event session share the same leaderboard,
    * while isolating participants from different events.
    */
   async getRankings(options = {}) {

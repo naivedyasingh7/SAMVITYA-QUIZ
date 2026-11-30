@@ -9,6 +9,7 @@ import { Users, AlertCircle, Lock } from 'lucide-react';
 export default function RegisterPage() {
   const [searchParams] = useSearchParams();
   const teamParam = searchParams.get('team') || '';
+  const sidParam = searchParams.get('sid') || '';
   const [tab, setTab] = useState('register'); // 'register' | 'team' | 'login'
 
   // Team login form state (common user/pass for all participants of a team)
@@ -17,12 +18,10 @@ export default function RegisterPage() {
 
   // Individual login form state
   const [codeOrEmail, setCodeOrEmail] = useState('');
-  const [loginEventPassword, setLoginEventPassword] = useState('');
 
   // Registration form state
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
-  const [eventPassword, setEventPassword] = useState('');
   const [organization, setOrganization] = useState(teamParam);
   const supabaseDiag = getSupabaseConnectionDiagnostics();
 
@@ -65,8 +64,7 @@ export default function RegisterPage() {
     setIsLoading(true);
     try {
       await loginParticipant({
-        codeOrEmail: codeOrEmail.trim(),
-        eventPassword: loginEventPassword.trim()
+        codeOrEmail: codeOrEmail.trim()
       });
       navigate('/participant/dashboard');
     } catch (err) {
@@ -79,8 +77,8 @@ export default function RegisterPage() {
   const handleRegisterSubmit = async (e) => {
     e?.preventDefault();
     setError(null);
-    if (!fullName.trim() || !regEmail.trim() || !eventPassword.trim()) {
-      setError('Full Name, Email, and Event Access Password are required.');
+    if (!fullName.trim() || !regEmail.trim()) {
+      setError('Full Name and Email are required.');
       return;
     }
 
@@ -89,7 +87,7 @@ export default function RegisterPage() {
       const created = await registerParticipant({
         fullName: fullName.trim(),
         email: regEmail.trim(),
-        eventPassword: eventPassword.trim(),
+        eventSessionId: sidParam || null,
         organization: organization.trim()
       });
       const sessParam = created.eventSessionId ? `&sid=${created.eventSessionId}` : '';
@@ -235,19 +233,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            <div>
-              <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1.5 text-[11px]">
-                Event Access Password (Optional / Multi-Event)
-              </label>
-              <input
-                type="password"
-                value={loginEventPassword}
-                onChange={(e) => setLoginEventPassword(e.target.value)}
-                placeholder="Enter event passcode (e.g. SAMVITYA2026)"
-                className="glass-input w-full px-3 py-2 text-xs font-mono"
-              />
-            </div>
-
             <Button
               type="submit"
               disabled={isLoading}
@@ -284,23 +269,6 @@ export default function RegisterPage() {
                 placeholder="alex.mercer@example.com"
                 className="glass-input w-full px-3 py-2 text-xs"
               />
-            </div>
-
-            <div>
-              <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1 text-[11px]">
-                Event Access Password *
-              </label>
-              <input
-                type="password"
-                required
-                value={eventPassword}
-                onChange={(e) => setEventPassword(e.target.value)}
-                placeholder="Shared event password (e.g. SAMVITYA2026)"
-                className="glass-input w-full px-3 py-2 text-xs font-mono"
-              />
-              <span className="text-[10px] text-slate-400 mt-1 block">
-                Everyone entering the same event password joins the same live quiz session and shared leaderboard.
-              </span>
             </div>
 
             <div>

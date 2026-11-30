@@ -78,7 +78,7 @@ serve(async (req) => {
       );
     }
 
-    // Returning participant login via participant_code or email (optionally scoped by event_password)
+    // Returning participant login via participant_code or email (auto-resolves shared session unless optional scope passed)
     if (action === "login") {
       const cleanCodeOrEmail = String(body.code_or_email || "").trim();
       const rawEventPassword = String(body.event_password || "").trim();
@@ -146,11 +146,12 @@ serve(async (req) => {
       );
     }
 
-    // Default: Register & join shared event session by event_password
-    const { full_name, email, phone, organization, event_password } = body;
+    // Default: Register & join shared event session (automatic public session when no event_password is given)
+    const { full_name, email, phone, organization, event_password, event_session_id } = body;
     const cleanName = String(full_name || "").trim();
     const cleanEmail = String(email || "").trim().toLowerCase();
     const cleanPass = String(event_password || "").trim();
+    const requestedSessionId = String(event_session_id || "").trim();
 
     if (!cleanName || !cleanEmail) {
       return new Response(
@@ -159,25 +160,59 @@ serve(async (req) => {
       );
     }
 
-    if (!cleanPass) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Event access password is required to join the shared quiz session." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    let session = null;
+    if (cleanPass) {
+      const passHash = await sha256Hex(cleanPass);
+      const { data: matchedSessions, error: sessErr } = await supabase.rpc(
+        "resolve_event_session_by_password_hash",
+        { p_hash: passHash }
       );
+      if (sessErr) throw sessErr;
+
+      session = Array.isArray(matchedSessions) ? matchedSessions[0] : matchedSessions;
+      if (!session) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Invalid event password." }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } else if (requestedSessionId) {
+      const { data: explicitSession, error: expErr } = await supabase
+        .from("event_sessions")
+        .select("*")
+        .eq("id", requestedSessionId)
+        .maybeSingle();
+      if (expErr) throw expErr;
+      session = explicitSession;
     }
 
-    const passHash = await sha256Hex(cleanPass);
-    const { data: matchedSessions, error: sessErr } = await supabase.rpc(
-      "resolve_event_session_by_password_hash",
-      { p_hash: passHash }
-    );
-    if (sessErr) throw sessErr;
+    if (!session) {
+      const { data: defaultSession, error: defErr } = await supabase
+        .from("event_sessions")
+        .select("*")
+        .eq("is_default_public", true)
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (defErr) throw defErr;
+      session = defaultSession;
+    }
 
-    const session = Array.isArray(matchedSessions) ? matchedSessions[0] : matchedSessions;
+    if (!session) {
+      const { data: fallbackSession, error: fbErr } = await supabase
+        .from("event_sessions")
+        .select("*")
+        .order("created_at", { ascending: true })
+        .limit(1)
+        .maybeSingle();
+      if (fbErr) throw fbErr;
+      session = fallbackSession;
+    }
+
     if (!session) {
       return new Response(
-        JSON.stringify({ success: false, error: "Invalid event password. Please enter the password provided by your event organizer." }),
-        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ success: false, error: "No active shared event session configured." }),
+        { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 

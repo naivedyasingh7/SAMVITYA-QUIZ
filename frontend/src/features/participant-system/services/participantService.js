@@ -5,10 +5,14 @@ export const participantService = {
   /**
    * Register new participant or recognize returning participant inside an Event Session.
    */
-  async register({ full_name, email, phone = '', organization = '', track = 'General Tech', event_password = '' }) {
+  async register({ full_name, email, phone = '', organization = '', track = 'General Tech', event_session_id = null, event_password = '' }) {
     if (isLiveSupabaseMode()) {
+      const payload = { full_name, email, phone, organization };
+      if (event_session_id) payload.event_session_id = event_session_id;
+      if (event_password) payload.event_password = event_password;
+
       const { data, error } = await supabase.functions.invoke('register-participant', {
-        body: { full_name, email, phone, organization, event_password }
+        body: payload
       });
       if (error || !data?.success) {
         const msg = await parseEdgeFunctionError(error, data, 'Registration failed');
@@ -33,12 +37,15 @@ export const participantService = {
   },
 
   /**
-   * Authenticate a returning participant by participant code or email (scoped optionally by event_password).
+   * Authenticate a returning participant by participant code or email.
    */
   async login({ code_or_email, event_password = '' }) {
     if (isLiveSupabaseMode()) {
+      const payload = { action: 'login', code_or_email };
+      if (event_password) payload.event_password = event_password;
+
       const { data, error } = await supabase.functions.invoke('register-participant', {
-        body: { action: 'login', code_or_email, event_password }
+        body: payload
       });
       if (error || !data?.success) {
         const msg = await parseEdgeFunctionError(error, data, 'Participant login failed');

@@ -209,7 +209,7 @@ export function AuthProvider({ children }) {
 
     const target = await participantService.login({
       code_or_email: cleanInput,
-      event_password: String(eventPassword || '').trim()
+      ...(eventPassword ? { event_password: String(eventPassword).trim() } : {})
     });
     if (!target) {
       throw new Error(`No registered participant found for "${cleanInput}". Please register first.`);
@@ -239,6 +239,7 @@ export function AuthProvider({ children }) {
     email,
     organization = '',
     track = 'General Tech',
+    eventSessionId = null,
     eventPassword = ''
   }) => {
     const cleanName = sanitizeText(fullName, 128);
@@ -255,7 +256,8 @@ export function AuthProvider({ children }) {
       email: cleanEmail,
       organization: cleanOrg,
       track: cleanTrack,
-      event_password: String(eventPassword || '').trim()
+      ...(eventSessionId ? { event_session_id: eventSessionId } : {}),
+      ...(eventPassword ? { event_password: String(eventPassword).trim() } : {})
     });
 
     const newParticipant = {
