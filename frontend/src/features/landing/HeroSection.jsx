@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { QrCode, Trophy, ArrowRight, Zap, Play, Sparkles, Terminal } from 'lucide-react';
 
 export function HeroSection({ onOpenRegister, onOpenSimulator }) {
@@ -30,7 +30,7 @@ export function HeroSection({ onOpenRegister, onOpenSimulator }) {
           </span>
         </div>
 
-        {/* Massive Main Title Container with Floating Circular Prize Badge */}
+        {/* Massive Main Title Container */}
         <div className="relative my-2 sm:my-3">
           <h1
             className="font-sans font-black uppercase tracking-tight text-white leading-[0.88] text-center"
@@ -39,18 +39,6 @@ export function HeroSection({ onOpenRegister, onOpenSimulator }) {
             <span className="block text-gradient">Protocol Zero</span>
             <span className="block text-gradient-purple -mt-1 sm:-mt-3">2026</span>
           </h1>
-
-          {/* Floating Glassmorphic Circular Prize Badge (HackX signature circular badge) */}
-          <div className="absolute -top-3 -right-2 sm:-top-5 sm:-right-6 md:-top-6 md:-right-10 z-20 animate-float">
-            <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 md:h-24 md:w-24 items-center justify-center rounded-full bg-purple-900/30 backdrop-blur-xl border border-white/20 shadow-[0_0_30px_rgba(168,85,247,0.35)]">
-              <div className="absolute inset-0 rounded-full border border-pink-400/30 animate-spin" style={{ animationDuration: '14s' }}></div>
-              <div className="flex flex-col items-center justify-center text-center">
-                <span className="text-[9px] sm:text-[10px] font-mono uppercase tracking-wider text-purple-300 font-bold">Prize Pool</span>
-                <span className="text-white text-xs sm:text-sm md:text-base font-black tracking-tight">₹50K+</span>
-                <span className="text-[8px] sm:text-[9px] font-mono text-pink-300">10K PTS</span>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Serif Accent Headline Divider (HackX style thin line with Instrument Serif text) */}

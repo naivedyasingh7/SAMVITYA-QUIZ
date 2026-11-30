@@ -70,20 +70,6 @@ export function HeroHackX({ onOpenRegister, onOpenSimulator, onOpenEventQR }) {
                 </defs>
               </svg>
             </div>
-
-            {/* Floating Circular Prize Badge (Exact HackX 4.0 Style) */}
-            <div className="absolute -top-3 right-0 sm:-top-4 sm:-right-4 md:-top-4 md:right-[5%] z-30">
-              <div className="flex h-16 w-16 transform items-center justify-center rounded-full bg-[#8b7a9f]/25 backdrop-blur-md border border-white/15 lg:h-24 lg:w-24 shadow-md transition-transform hover:scale-110">
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-white transform text-base font-extrabold lg:text-2xl tracking-tight">
-                    ₹50K+
-                  </span>
-                  <span className="text-[8px] lg:text-[10px] font-mono text-purple-200 uppercase font-bold">
-                    10K PTS
-                  </span>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
 
