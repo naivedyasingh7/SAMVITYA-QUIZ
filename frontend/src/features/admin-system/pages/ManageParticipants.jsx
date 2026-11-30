@@ -53,7 +53,7 @@ export default function ManageParticipants() {
     const timer = isLiveSupabaseMode() ? setInterval(loadParticipants, 10000) : null;
     if (isLiveSupabaseMode() && supabase?.channel) {
       channel = supabase
-        .channel('admin-participants-realtime')
+        .channel(`admin-participants-realtime-${Math.random().toString(36).slice(2, 7)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadParticipants())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'points_transactions' }, () => loadParticipants())
         .subscribe();

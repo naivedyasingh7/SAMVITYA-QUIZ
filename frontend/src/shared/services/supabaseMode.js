@@ -1,19 +1,54 @@
 import { supabase } from '../../../../backend/utils/supabaseClient.js';
 
-export function isLiveSupabaseMode() {
+function cleanEnv(val) {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
+}
+
+export function getSupabaseConnectionDiagnostics() {
   try {
-    // Keep Vitest unit/integration tests isolated to in-memory eventStore unless explicitly testing Supabase
-    if (typeof import.meta !== 'undefined' && import.meta?.env?.VITEST) {
-      return false;
+    const isVitest =
+      (typeof import.meta !== 'undefined' && Boolean(import.meta?.env?.VITEST)) ||
+      (typeof process !== 'undefined' && Boolean(process?.env?.VITEST));
+
+    const url = cleanEnv(
+      (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_SUPABASE_URL) || ''
+    );
+    const key = cleanEnv(
+      (typeof import.meta !== 'undefined' && import.meta?.env?.VITE_SUPABASE_ANON_KEY) || ''
+    );
+
+    const hasUrl = Boolean(url && /^https?:\/\//i.test(url) && !url.includes('placeholder.supabase.co'));
+    const hasKey = Boolean(key && key !== 'placeholder-key' && key.length > 10);
+    const isLive = !isVitest && hasUrl && hasKey;
+
+    let reason = 'Connected to Supabase';
+    if (isVitest) {
+      reason = 'Vitest mock environment';
+    } else if (!hasUrl && !hasKey) {
+      reason = 'VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are missing';
+    } else if (!hasUrl) {
+      reason = 'VITE_SUPABASE_URL is missing or invalid';
+    } else if (!hasKey) {
+      reason = 'VITE_SUPABASE_ANON_KEY is missing or invalid';
     }
-    if (typeof process !== 'undefined' && process?.env?.VITEST) {
-      return false;
-    }
-    const url = import.meta?.env?.VITE_SUPABASE_URL || '';
-    return Boolean(url && !url.includes('placeholder.supabase.co'));
-  } catch {
-    return false;
+
+    return { isLive, isVitest, hasUrl, hasKey, url, reason };
+  } catch (err) {
+    return {
+      isLive: false,
+      isVitest: false,
+      hasUrl: false,
+      hasKey: false,
+      url: '',
+      reason: err?.message || 'Unable to inspect Supabase config'
+    };
   }
+}
+
+export function isLiveSupabaseMode() {
+  return getSupabaseConnectionDiagnostics().isLive;
 }
 
 export async function parseEdgeFunctionError(error, data, fallbackMessage = 'Request failed') {

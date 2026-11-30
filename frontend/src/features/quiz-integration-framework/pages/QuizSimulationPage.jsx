@@ -84,7 +84,7 @@ export default function QuizSimulationPage() {
 
     let initialized = false;
     const channel = supabase
-      .channel(`quiz-session-${activeSessionId}`)
+      .channel(`quiz-session-${activeSessionId}-${Math.random().toString(36).slice(2, 7)}`)
       .on(
         'postgres_changes',
         {

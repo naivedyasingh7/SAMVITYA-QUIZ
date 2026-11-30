@@ -30,7 +30,7 @@ export default function MyHistoryPage() {
     const timer = isLiveSupabaseMode() ? setInterval(loadHistory, 10000) : null;
     if (activeId && isLiveSupabaseMode() && supabase?.channel) {
       channel = supabase
-        .channel(`history-${activeId}`)
+        .channel(`history-${activeId}-${Math.random().toString(36).slice(2, 7)}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'points_transactions', filter: `participant_id=eq.${activeId}` },

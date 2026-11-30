@@ -1,12 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl =
-  import.meta.env?.VITE_SUPABASE_URL ||
-  (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_URL : '') ||
-  'https://placeholder.supabase.co';
-const supabaseKey =
-  import.meta.env?.VITE_SUPABASE_ANON_KEY ||
-  (typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_ANON_KEY : '') ||
-  'placeholder-key';
+function cleanEnvValue(val) {
+  return String(val || '')
+    .trim()
+    .replace(/^['"]|['"]$/g, '');
+}
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+const rawUrl =
+  cleanEnvValue(import.meta.env?.VITE_SUPABASE_URL) ||
+  cleanEnvValue(typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_URL : '');
+
+const rawKey =
+  cleanEnvValue(import.meta.env?.VITE_SUPABASE_ANON_KEY) ||
+  cleanEnvValue(typeof process !== 'undefined' ? process.env?.VITE_SUPABASE_ANON_KEY : '');
+
+const supabaseUrl = rawUrl || 'https://placeholder.supabase.co';
+const supabaseKey = rawKey || 'placeholder-key';
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  realtime: {
+    params: {
+      eventsPerSecond: 10
+    }
+  }
+});

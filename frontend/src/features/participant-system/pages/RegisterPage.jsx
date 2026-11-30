@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
+import { getSupabaseConnectionDiagnostics } from '../../../shared/services/supabaseMode.js';
 import { Button } from '../../../shared/components/Button.jsx';
 import { Card } from '../../../shared/components/Card.jsx';
 import { Users, AlertCircle, Lock } from 'lucide-react';
 
 export default function RegisterPage() {
+  const [searchParams] = useSearchParams();
+  const teamParam = searchParams.get('team') || '';
   const [tab, setTab] = useState('register'); // 'register' | 'team' | 'login'
 
   // Team login form state (common user/pass for all participants of a team)
@@ -20,7 +23,8 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState('');
   const [regEmail, setRegEmail] = useState('');
   const [eventPassword, setEventPassword] = useState('');
-  const [organization, setOrganization] = useState('');
+  const [organization, setOrganization] = useState(teamParam);
+  const supabaseDiag = getSupabaseConnectionDiagnostics();
 
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -159,6 +163,15 @@ export default function RegisterPage() {
             Register
           </button>
         </div>
+
+        {typeof window !== 'undefined' && !supabaseDiag.isLive && !supabaseDiag.isVitest && (
+          <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-md text-[11px] font-mono text-amber-200 flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>
+              Offline Browser Mode ({supabaseDiag.reason}). Registrations will only save locally until <strong>VITE_SUPABASE_URL</strong> &amp; <strong>VITE_SUPABASE_ANON_KEY</strong> are set in Vercel and redeployed.
+            </span>
+          </div>
+        )}
 
         {error && (
           <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-md text-xs text-rose-300 font-medium flex items-center gap-2">

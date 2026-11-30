@@ -70,7 +70,7 @@ export default function ParticipantDashboard() {
     if (isLiveSupabaseMode() && supabase?.channel) {
       const sessFilter = activeSessionId ? `event_session_id=eq.${activeSessionId}` : undefined;
       channel = supabase
-        .channel(`participant-dash-${activeIdentifier || 'guest'}`)
+        .channel(`participant-dash-${activeIdentifier || 'guest'}-${Math.random().toString(36).slice(2, 7)}`)
         .on(
           'postgres_changes',
           { event: '*', schema: 'public', table: 'leaderboard', ...(sessFilter ? { filter: sessFilter } : {}) },
@@ -175,11 +175,11 @@ export default function ParticipantDashboard() {
               </h3>
             </div>
             <Link
-              to="/quiz-simulation"
+              to={`/register?team=${encodeURIComponent(team.team_username || team.team_name || '')}`}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold shadow-md"
             >
               <PlayCircle className="w-4 h-4" />
-              <span>Play Online Quiz</span>
+              <span>Register Member Pass to Play Quiz</span>
             </Link>
           </div>
 

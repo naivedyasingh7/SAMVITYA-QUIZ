@@ -32,7 +32,7 @@ export default function AdminAnalytics() {
     const timer = isLiveSupabaseMode() ? setInterval(loadData, 10000) : null;
     if (isLiveSupabaseMode() && supabase?.channel) {
       channel = supabase
-        .channel('admin-analytics-realtime')
+        .channel(`admin-analytics-realtime-${Math.random().toString(36).slice(2, 7)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadData())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'winner_declarations' }, () => loadData())
         .subscribe();

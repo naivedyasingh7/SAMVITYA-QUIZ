@@ -35,7 +35,7 @@ export function LeaderboardSection({ onOpenSimulator }) {
       if (supabase && typeof supabase.channel === 'function') {
         let subscribedOnce = false;
         channel = supabase
-          .channel(`landing-lb-${targetSessionId}`)
+          .channel(`landing-lb-${targetSessionId}-${Math.random().toString(36).slice(2, 7)}`)
           .on(
             'postgres_changes',
             {

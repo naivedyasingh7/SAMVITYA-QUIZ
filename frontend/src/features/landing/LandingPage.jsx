@@ -16,10 +16,12 @@ import { HackXFooter } from './HackXFooter.jsx';
 import { QRRegistrationModal } from '../../shared/components/QRRegistrationModal.jsx';
 import { EventRegistrationQRModal } from '../../shared/components/EventRegistrationQRModal.jsx';
 import { useAuth } from '../../shared/hooks/useAuth.js';
+import { getSupabaseConnectionDiagnostics } from '../../shared/services/supabaseMode.js';
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const supabaseDiag = getSupabaseConnectionDiagnostics();
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [isEventQROpen, setIsEventQROpen] = useState(false);
   const [currentParticipant, setCurrentParticipant] = useState(null);
@@ -46,6 +48,11 @@ export default function LandingPage() {
 
   return (
     <div className="relative min-h-screen text-[#FAF8F5] selection:bg-purple-600 selection:text-white overflow-x-hidden font-sans">
+      {typeof window !== 'undefined' && !supabaseDiag.isLive && !supabaseDiag.isVitest && (
+        <div className="relative z-[120] bg-rose-950/95 border-b border-rose-500/40 px-4 py-2 text-center text-[11px] font-mono text-rose-200">
+          Cross-Device Sync Offline ({supabaseDiag.reason}). Configure VITE_SUPABASE_URL &amp; VITE_SUPABASE_ANON_KEY in Vercel and redeploy.
+        </div>
+      )}
       
       {/* 1. Exact HackX Background (Moving Gradient Geometric Mark + Radial Gradient + Noise) */}
       <BackgroundMesh />

@@ -62,7 +62,7 @@ export default function AdminQuizManagerPage() {
     loadSessions();
     if (!isLiveSupabaseMode() || !supabase?.channel) return undefined;
     const channel = supabase
-      .channel('admin-event-sessions-sync')
+      .channel(`admin-event-sessions-sync-${Math.random().toString(36).slice(2, 7)}`)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'event_sessions' },

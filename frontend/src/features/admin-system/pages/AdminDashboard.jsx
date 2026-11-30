@@ -47,7 +47,7 @@ export default function AdminDashboard() {
     const timer = isLiveSupabaseMode() ? setInterval(loadData, 10000) : null;
     if (isLiveSupabaseMode() && supabase?.channel) {
       channel = supabase
-        .channel('admin-dashboard-realtime')
+        .channel(`admin-dashboard-realtime-${Math.random().toString(36).slice(2, 7)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'leaderboard' }, () => loadData())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'points_transactions' }, () => loadData())
         .subscribe();

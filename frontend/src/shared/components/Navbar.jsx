@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
-import { PlayCircle, Shield, Award, LogOut, Home, Menu, X } from 'lucide-react';
+import { getSupabaseConnectionDiagnostics } from '../services/supabaseMode.js';
+import { PlayCircle, Shield, Award, LogOut, Home, Menu, X, AlertTriangle } from 'lucide-react';
 
 export function Navbar() {
   const { currentUser, isAdmin, isAuthenticated, logout } = useAuth();
@@ -18,6 +19,7 @@ export function Navbar() {
   const isQuizActive = location.pathname.includes('/quiz');
   const isLeaderboardActive = location.pathname.includes('/leaderboard');
   const isAdminActive = location.pathname.includes('/admin');
+  const supabaseDiag = getSupabaseConnectionDiagnostics();
 
   const navLinks = [
     { to: '/', label: 'Home', icon: Home, active: location.pathname === '/' },
@@ -27,6 +29,15 @@ export function Navbar() {
   ];
 
   return (
+    <>
+    {typeof window !== 'undefined' && !supabaseDiag.isLive && !supabaseDiag.isVitest && (
+      <div className="bg-rose-950/90 border-b border-rose-500/40 px-4 py-2 text-center text-[11px] font-mono text-rose-200 flex items-center justify-center gap-2 z-50 relative">
+        <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+        <span>
+          Cross-Device Sync Offline ({supabaseDiag.reason}). Add <strong>VITE_SUPABASE_URL</strong> &amp; <strong>VITE_SUPABASE_ANON_KEY</strong> in Vercel Environment Variables and redeploy.
+        </span>
+      </div>
+    )}
     <nav className="glass-surface sticky top-0 z-40 border-b border-white/[0.08] backdrop-blur-md px-3 sm:px-8 py-2.5 sm:py-3">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
         {/* Brand / Logo link to Home */}
@@ -142,6 +153,7 @@ export function Navbar() {
         </div>
       )}
     </nav>
+    </>
   );
 }
 export default Navbar;

@@ -2,7 +2,9 @@ import React, { createContext, useContext, useState } from 'react';
 import { eventStore } from '../../shared/services/eventStore.js';
 import { participantService } from '../../features/participant-system/services/participantService.js';
 import { sanitizeEmail, sanitizeText } from '@shared/utils/sanitize.js';
-import { supabase } from '../../../../backend/utils/supabaseClient.js';
+import { isLiveSupabaseMode, supabase } from '../../shared/services/supabaseMode.js';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const AuthContext = createContext(null);
 
@@ -28,6 +30,11 @@ const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12-hour session expiry
 function isSessionValid(user) {
   if (!user || typeof user !== 'object') return false;
   if (user.expiresAt && Date.now() > user.expiresAt) return false;
+  if (isLiveSupabaseMode() && user.role === 'participant' && !user.isTeam) {
+    if (!UUID_REGEX.test(String(user.id || ''))) {
+      return false;
+    }
+  }
   return true;
 }
 
@@ -118,7 +125,7 @@ export function AuthProvider({ children }) {
       return adminUser;
     }
 
-    const isLiveSupabase = import.meta.env.VITE_ENABLE_MOCK_DATA === 'false';
+    const isLiveSupabase = isLiveSupabaseMode();
 
     if (isLiveSupabase && cleanUser.includes('@')) {
       const { data, error } = await supabase.auth.signInWithPassword({
