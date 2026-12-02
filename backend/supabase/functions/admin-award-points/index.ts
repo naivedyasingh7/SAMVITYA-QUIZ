@@ -50,6 +50,38 @@ serve(async (req) => {
       });
     }
 
+    if (action === "list_teams") {
+      const [{ data: teamsData, error: teamsErr }, { data: lbData, error: lbErr }] = await Promise.all([
+        supabase
+          .from("teams")
+          .select(
+            "id, team_name, team_username, team_password, leader_name, leader_reg_no, leader_email, team_size, is_active, primary_participant_id, event_session_id, created_at"
+          )
+          .eq("is_active", true)
+          .order("team_username", { ascending: true }),
+        supabase
+          .from("leaderboard")
+          .select("participant_id, total_points, online_points, offline_points")
+      ]);
+      if (teamsErr) throw teamsErr;
+      if (lbErr) throw lbErr;
+
+      const lbMap = new Map((lbData || []).map((row) => [row.participant_id, row]));
+      const teams = (teamsData || []).map((t) => {
+        const lb = t.primary_participant_id ? lbMap.get(t.primary_participant_id) : null;
+        return {
+          ...t,
+          total_points: lb?.total_points || 0,
+          quiz_points: lb?.online_points || 0,
+          offline_points: lb?.offline_points || 0
+        };
+      });
+
+      return new Response(JSON.stringify({ success: true, teams }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
     if (action === "create_session") {
       const {
         event_name,
@@ -287,6 +319,7 @@ serve(async (req) => {
     // Default action: award_points
     const {
       participant_id,
+      team_id = null,
       activity_id = null,
       event_session_id = null,
       points,
@@ -294,9 +327,19 @@ serve(async (req) => {
       reason = "Admin points adjustment"
     } = body;
 
-    if (!participant_id || typeof points !== "number" || Number.isNaN(points)) {
+    let resolvedParticipantId = participant_id || null;
+    if (!resolvedParticipantId && team_id) {
+      const { data: teamRow } = await supabase
+        .from("teams")
+        .select("primary_participant_id")
+        .eq("id", team_id)
+        .maybeSingle();
+      resolvedParticipantId = teamRow?.primary_participant_id || null;
+    }
+
+    if (!resolvedParticipantId || typeof points !== "number" || Number.isNaN(points)) {
       return new Response(
-        JSON.stringify({ success: false, error: "participant_id and valid numeric points are required" }),
+        JSON.stringify({ success: false, error: "participant_id (or team_id) and valid numeric points are required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -304,7 +347,7 @@ serve(async (req) => {
     const { data: partRow } = await supabase
       .from("participants")
       .select("event_session_id")
-      .eq("id", participant_id)
+      .eq("id", resolvedParticipantId)
       .maybeSingle();
 
     const resolvedSessionId =
@@ -317,7 +360,7 @@ serve(async (req) => {
     const { data, error } = await supabase
       .from("points_transactions")
       .insert({
-        participant_id,
+        participant_id: resolvedParticipantId,
         activity_id: activity_id || null,
         event_session_id: resolvedSessionId,
         points: boundedPoints,

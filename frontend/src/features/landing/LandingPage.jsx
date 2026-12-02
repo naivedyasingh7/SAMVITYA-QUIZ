@@ -27,7 +27,7 @@ export default function LandingPage() {
   const [currentParticipant, setCurrentParticipant] = useState(null);
 
   const handleOpenLiveQuiz = () => {
-    const activePartId = currentParticipant?.id || (!currentUser?.isTeam ? currentUser?.id : '');
+    const activePartId = currentParticipant?.id || currentUser?.participantId || (!currentUser?.isTeam ? currentUser?.id : '');
     const activeSessId = currentParticipant?.eventSessionId || currentUser?.eventSessionId || '';
     if (activePartId) {
       navigate(

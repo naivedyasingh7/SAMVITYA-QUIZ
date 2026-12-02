@@ -15,6 +15,33 @@ async function sha256Hex(input: string): Promise<string> {
     .join("");
 }
 
+function normalizeTeamKey(input: string): string {
+  return String(input || "")
+    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function findMatchingTeam<T extends { team_name?: string | null; team_username?: string | null }>(
+  teams: T[],
+  input: string
+): T | null {
+  const clean = String(input || "").trim();
+  if (!clean) return null;
+  const rawLower = clean.toLowerCase();
+  const normInput = normalizeTeamKey(clean);
+
+  const exact = teams.find(
+    (t) =>
+      String(t.team_username || "").trim().toLowerCase() === rawLower ||
+      String(t.team_name || "").trim().toLowerCase() === rawLower
+  );
+  if (exact || !normInput) return exact || null;
+
+  return teams.find((t) => normalizeTeamKey(String(t.team_name || "")) === normInput) || null;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -33,30 +60,54 @@ serve(async (req) => {
 
     // Team credential verification without exposing passwords on client REST queries
     if (action === "team_login") {
-      const cleanUser = String(body.team_username || "").trim();
-      const cleanPass = String(body.team_password || "");
-      if (!cleanUser || !cleanPass) {
+      const cleanInput = String(body.team_username || body.team_name || "").trim();
+      const cleanPass = String(body.team_password || "").trim();
+      if (!cleanInput || !cleanPass) {
         return new Response(
-          JSON.stringify({ success: false, error: "Team username and password are required." }),
+          JSON.stringify({ success: false, error: "Team name and password are required." }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      const { data: team, error: teamErr } = await supabase
+      const { data: teamsList, error: teamErr } = await supabase
         .from("teams")
-        .select("id, team_name, team_username, team_password, event_session_id")
-        .ilike("team_username", cleanUser)
-        .maybeSingle();
+        .select(
+          "id, team_name, team_username, team_password, primary_participant_id, leader_name, leader_reg_no, team_size, is_active, event_session_id"
+        )
+        .eq("is_active", true);
 
       if (teamErr) throw teamErr;
+
+      const team = findMatchingTeam(teamsList || [], cleanInput);
+
       if (!team || team.team_password !== cleanPass) {
         return new Response(
-          JSON.stringify({ success: false, error: "Invalid team username or password." }),
+          JSON.stringify({ success: false, error: "Invalid team name or password." }),
           { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
       const resolvedSessionId = team.event_session_id || "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+      let primaryParticipantId = team.primary_participant_id || null;
+
+      if (!primaryParticipantId) {
+        const { data: linkedPart } = await supabase
+          .from("participants")
+          .select("id")
+          .eq("team_id", team.id)
+          .eq("status", "active")
+          .limit(1)
+          .maybeSingle();
+
+        if (linkedPart?.id) {
+          primaryParticipantId = linkedPart.id;
+          await supabase
+            .from("teams")
+            .update({ primary_participant_id: primaryParticipantId })
+            .eq("id", team.id);
+        }
+      }
+
       const { data: session } = await supabase
         .from("event_sessions")
         .select("*")
@@ -70,6 +121,10 @@ serve(async (req) => {
             id: team.id,
             team_name: team.team_name,
             team_username: team.team_username,
+            primary_participant_id: primaryParticipantId,
+            leader_name: team.leader_name || null,
+            leader_reg_no: team.leader_reg_no || null,
+            team_size: team.team_size || 1,
             event_session_id: resolvedSessionId
           },
           session
@@ -267,12 +322,12 @@ serve(async (req) => {
     let teamId = null;
     let teamName = organization ? String(organization).trim() : null;
     if (teamName) {
-      const { data: matchedTeam } = await supabase
+      const { data: sessionTeams } = await supabase
         .from("teams")
-        .select("id, team_name")
-        .or(`team_username.ilike.${teamName},team_name.ilike.${teamName}`)
+        .select("id, team_name, team_username")
         .eq("event_session_id", session.id)
-        .maybeSingle();
+        .eq("is_active", true);
+      const matchedTeam = findMatchingTeam(sessionTeams || [], teamName);
       if (matchedTeam) {
         teamId = matchedTeam.id;
         teamName = matchedTeam.team_name;

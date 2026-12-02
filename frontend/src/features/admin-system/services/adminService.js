@@ -1,5 +1,5 @@
 import { eventStore } from '../../../shared/services/eventStore.js';
-import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
+import { isLiveSupabaseMode, parseEdgeFunctionError, supabase } from '../../../shared/services/supabaseMode.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { leaderboardService } from '../../leaderboard/services/leaderboardService.js';
 
@@ -132,6 +132,25 @@ export const adminService = {
     }
 
     return eventStore.getLeaderboard();
+  },
+
+  /**
+   * Fetch all active registered teams with their login passwords and live scores (Admin only).
+   */
+  async listTeams() {
+    if (isLiveSupabaseMode()) {
+      const { data, error } = await supabase.functions.invoke('admin-award-points', {
+        headers: { 'x-admin-user': 'ADMIN2026' },
+        body: { action: 'list_teams' }
+      });
+      if (error || !data?.success) {
+        const msg = await parseEdgeFunctionError(error, data, 'Failed to load team credentials');
+        throw new Error(msg);
+      }
+      return data.teams || [];
+    }
+
+    return eventStore.getTeams();
   }
 };
 export default adminService;

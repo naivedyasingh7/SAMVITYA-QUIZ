@@ -13,7 +13,7 @@ export default function QuizSimulationPage() {
   const { currentUser } = useAuth();
 
   const urlPid = searchParams.get('pid');
-  const participantId = urlPid || (!currentUser?.isTeam ? currentUser?.id : '') || '';
+  const participantId = urlPid || currentUser?.participantId || (!currentUser?.isTeam ? currentUser?.id : '') || '';
   const requestedSessionId = searchParams.get('sid') || currentUser?.eventSessionId || null;
   const activityId = searchParams.get('act') || '11111111-1111-1111-1111-111111111111';
 
@@ -409,13 +409,12 @@ export default function QuizSimulationPage() {
                           key={item.id}
                           type="button"
                           onClick={() => goToQuestion(idx)}
-                          className={`w-7 h-7 rounded-md text-[11px] font-mono font-semibold transition-all border ${
-                            isCurrent
+                          className={`w-7 h-7 rounded-md text-[11px] font-mono font-semibold transition-all border ${isCurrent
                               ? 'bg-indigo-500/25 border-indigo-400 text-white shadow-sm'
                               : isDone
                                 ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25'
                                 : 'bg-white/[0.03] border-white/10 text-slate-400 hover:text-white hover:border-white/25'
-                          }`}
+                            }`}
                           title={`Go to Question ${idx + 1}`}
                         >
                           {idx + 1}
@@ -448,16 +447,14 @@ export default function QuizSimulationPage() {
                         key={optIdx}
                         type="button"
                         onClick={() => handleSelectAnswer(activeQuestion.id, optIdx, activeQuestionIdx)}
-                        className={`w-full text-left flex items-center gap-3 p-3.5 border rounded-lg cursor-pointer text-xs sm:text-sm transition-all ${
-                          isSelected
+                        className={`w-full text-left flex items-center gap-3 p-3.5 border rounded-lg cursor-pointer text-xs sm:text-sm transition-all ${isSelected
                             ? 'border-indigo-400 bg-indigo-500/15 text-white font-medium shadow-[0_0_20px_rgba(99,102,241,0.18)]'
                             : 'border-white/[0.08] hover:border-white/25 text-slate-200 bg-white/[0.02] hover:bg-white/[0.05]'
-                        }`}
+                          }`}
                       >
                         <span
-                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected ? 'border-indigo-400 bg-indigo-500/30' : 'border-slate-500'
-                          }`}
+                          className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 transition-colors ${isSelected ? 'border-indigo-400 bg-indigo-500/30' : 'border-slate-500'
+                            }`}
                         >
                           {isSelected && <span className="w-2 h-2 rounded-full bg-indigo-300" />}
                         </span>

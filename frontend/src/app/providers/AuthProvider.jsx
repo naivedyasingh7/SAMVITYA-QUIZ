@@ -277,17 +277,22 @@ export function AuthProvider({ children }) {
   };
 
   /**
-   * Log in a Team using a common team username and password shared by all team members.
+   * Log in a Team using its unique team name (or code) and password.
    */
   const loginTeam = async ({ teamUsername, password } = {}) => {
     const team = await participantService.loginTeam({ teamUsername, password });
     const teamUser = {
-      id: team.id,
+      id: team.primary_participant_id || team.id,
+      participantId: team.primary_participant_id || null,
       teamId: team.id,
       teamName: team.team_name,
       teamUsername: team.team_username,
+      code: team.team_username,
       name: team.team_name,
       username: team.team_username,
+      leaderName: team.leader_name || null,
+      leaderRegNo: team.leader_reg_no || null,
+      teamSize: team.team_size || 1,
       eventSessionId: team.event_session_id || team.eventSession?.id || null,
       eventName: team.eventSession?.event_name || null,
       isTeam: true,

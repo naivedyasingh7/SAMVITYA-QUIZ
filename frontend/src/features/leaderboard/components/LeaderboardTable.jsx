@@ -32,7 +32,7 @@ export function LeaderboardTable({ entries = [] }) {
               setSearch(e.target.value);
               setPage(1);
             }}
-            placeholder="Search competitor or code..."
+            placeholder="Search team, competitor, or code..."
             className="w-full glass-input pl-9 pr-3 py-2 text-xs text-white rounded-xl"
           />
         </div>

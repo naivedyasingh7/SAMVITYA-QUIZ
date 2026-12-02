@@ -6,13 +6,17 @@ import { activityService } from '../services/activityService.js';
 import { pointsService } from '../../automatic-scoring/services/pointsService.js';
 import { eventStore } from '../../../shared/services/eventStore.js';
 import { isLiveSupabaseMode, supabase } from '../../../shared/services/supabaseMode.js';
-import { Users, Search, Plus, Minus, X, CheckCircle, AlertCircle, Award } from 'lucide-react';
+import { escapeCsvCell } from '@shared/utils/sanitize.js';
+import { Users, Search, Plus, Minus, X, CheckCircle, AlertCircle, Award, Key, Download } from 'lucide-react';
 
 export default function ManageParticipants() {
   const [participants, setParticipants] = useState([]);
   const [offlineGames, setOfflineGames] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [search, setSearch] = useState('');
+  const [teams, setTeams] = useState([]);
+  const [showCredentials, setShowCredentials] = useState(false);
+  const [loadingTeams, setLoadingTeams] = useState(false);
   const [activeModal, setActiveModal] = useState(null); // { participant, type: 'add' | 'deduct' }
   const [pointsVal, setPointsVal] = useState(20);
   const [reason, setReason] = useState('');
@@ -128,9 +132,67 @@ export default function ManageParticipants() {
     const q = search.toLowerCase().trim();
     const u = (p.username || p.participant_code || '').toLowerCase();
     const n = (p.full_name || '').toLowerCase();
+    const team = (p.team_name || '').toLowerCase();
+    const email = (p.email || '').toLowerCase();
     const org = (p.organization || '').toLowerCase();
-    return u.includes(q) || n.includes(q) || org.includes(q);
+    return u.includes(q) || n.includes(q) || team.includes(q) || email.includes(q) || org.includes(q);
   });
+
+  const handleToggleCredentials = async () => {
+    const nextState = !showCredentials;
+    setShowCredentials(nextState);
+    if (nextState && teams.length === 0) {
+      setLoadingTeams(true);
+      try {
+        const list = await adminService.listTeams();
+        setTeams(list || []);
+      } catch (err) {
+        setNotice({ type: 'error', text: err.message || 'Failed to load team credentials' });
+      } finally {
+        setLoadingTeams(false);
+      }
+    }
+  };
+
+  const handleDownloadTeamCsv = async () => {
+    try {
+      let list = teams;
+      if (!list || list.length === 0) {
+        setLoadingTeams(true);
+        list = await adminService.listTeams();
+        setTeams(list || []);
+      }
+      const header = ['Team Name', 'Team Code', 'Password', 'Leader Name', 'Reg No', 'Leader Email', 'Team Size', 'Quiz Pts', 'Offline Pts', 'Total Pts'];
+      const rows = (list || []).map((t) =>
+        [
+          escapeCsvCell(t.team_name),
+          escapeCsvCell(t.team_username),
+          escapeCsvCell(t.team_password),
+          escapeCsvCell(t.leader_name || ''),
+          escapeCsvCell(t.leader_reg_no || ''),
+          escapeCsvCell(t.leader_email || ''),
+          escapeCsvCell(t.team_size ?? 1),
+          escapeCsvCell(t.quiz_points ?? 0),
+          escapeCsvCell(t.offline_points ?? 0),
+          escapeCsvCell(t.total_points ?? 0)
+        ].join(',')
+      );
+      const csv = [header.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'protocol-zero-team-credentials.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message || 'Failed to export team credentials' });
+    } finally {
+      setLoadingTeams(false);
+    }
+  };
 
   const handleActionSubmit = async (e) => {
     e.preventDefault();
@@ -186,21 +248,38 @@ export default function ManageParticipants() {
               </span>
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight font-space">
-              Participant Management
+              Teams &amp; Participant Management
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Live table of registered competitors, quiz points, offline game points, and total score.
+              Live directory of registered teams &amp; competitors, quiz points, offline game points, and team passwords.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+            <button
+              type="button"
+              onClick={handleToggleCredentials}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-purple-600/20 hover:bg-purple-600/35 border border-purple-500/40 text-purple-200 text-xs font-semibold transition-colors"
+            >
+              <Key className="w-3.5 h-3.5" />
+              <span>{showCredentials ? 'Hide Team Passwords' : 'Team Passwords'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadTeamCsv}
+              disabled={loadingTeams}
+              className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-200 text-xs font-semibold transition-colors disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export Teams CSV</span>
+            </button>
             <div className="w-full sm:w-72 relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search ID (P001), name, or email..."
+                placeholder="Search team name, ID (TM001 / TESTER)..."
                 className="w-full glass-input pl-9 pr-8 py-2.5 text-xs text-white rounded-xl"
               />
               {search && (
@@ -216,6 +295,67 @@ export default function ManageParticipants() {
             </div>
           </div>
         </div>
+
+        {/* Collapsible Admin-Only Team Credentials Panel */}
+        {showCredentials && (
+          <div className="glass-surface p-5 rounded-2xl border border-purple-500/30 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Key className="w-4 h-4 text-purple-400" />
+                <h3 className="text-xs font-bold uppercase tracking-wider text-white font-mono">
+                  Registered Team Logins &amp; Unique Passwords ({teams.length})
+                </h3>
+              </div>
+              <span className="text-[10px] font-mono text-slate-400">
+                Teams sign in at /register using Team Name (or Code) + Password
+              </span>
+            </div>
+
+            {loadingTeams ? (
+              <div className="py-6 text-center text-xs font-mono text-slate-400">Loading team credentials...</div>
+            ) : (
+              <div className="overflow-x-auto max-h-80 border border-white/10 rounded-xl">
+                <table className="min-w-full divide-y divide-white/[0.06] text-left text-xs">
+                  <thead className="bg-white/[0.04] text-slate-400 font-mono uppercase text-[10px] sticky top-0">
+                    <tr>
+                      <th className="py-2.5 px-3">Code</th>
+                      <th className="py-2.5 px-3">Team Name</th>
+                      <th className="py-2.5 px-3">Password</th>
+                      <th className="py-2.5 px-3">Team Leader</th>
+                      <th className="py-2.5 px-3 text-right">Points</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.04] text-slate-200">
+                    {teams
+                      .filter((t) => {
+                        const q = search.toLowerCase().trim();
+                        if (!q) return true;
+                        return (
+                          (t.team_name || '').toLowerCase().includes(q) ||
+                          (t.team_username || '').toLowerCase().includes(q) ||
+                          (t.leader_name || '').toLowerCase().includes(q) ||
+                          (t.leader_reg_no || '').toLowerCase().includes(q)
+                        );
+                      })
+                      .map((t) => (
+                        <tr key={t.id} className="hover:bg-white/[0.03]">
+                          <td className="py-2 px-3 font-mono font-bold text-indigo-300">{t.team_username}</td>
+                          <td className="py-2 px-3 font-semibold text-white">{t.team_name}</td>
+                          <td className="py-2 px-3 font-mono font-bold text-emerald-300">{t.team_password}</td>
+                          <td className="py-2 px-3 text-slate-400">
+                            {t.leader_name || '-'} {t.leader_reg_no ? `(${t.leader_reg_no})` : ''}
+                          </td>
+                          <td className="py-2 px-3 text-right font-mono font-bold text-amber-300">
+                            {t.total_points || 0}
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Inline Offline Game Area — Give Points */}
         <div className="glass-surface p-5 rounded-2xl border border-indigo-500/30 space-y-3">
@@ -233,14 +373,14 @@ export default function ManageParticipants() {
           <form onSubmit={handleQuickAward} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs items-end">
             <div>
               <label className="block text-[10px] font-mono uppercase text-slate-400 mb-1">
-                Participant (Filtered: {filtered.length})
+                Team / Competitor (Filtered: {filtered.length})
               </label>
               <select
                 value={quickParticipantId}
                 onChange={(e) => setQuickParticipantId(e.target.value)}
                 className="w-full glass-input px-3 py-2 text-white rounded-lg bg-slate-900"
               >
-                {filtered.slice(0, 100).map((p) => (
+                {filtered.slice(0, 200).map((p) => (
                   <option key={p.participant_id || p.id} value={p.participant_id || p.id} className="bg-slate-900">
                     {p.username || p.participant_code} — {p.full_name} ({p.total_points || 0} pts)
                   </option>

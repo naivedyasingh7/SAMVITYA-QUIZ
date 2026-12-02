@@ -39,15 +39,17 @@ export default function AwardPoints() {
 
   const filteredParticipants = useMemo(() => {
     const q = participantQuery.toLowerCase().trim();
-    if (!q) return participants.slice(0, 8);
+    if (!q) return participants.slice(0, 24);
     return participants
       .filter((p) => {
         const code = (p.username || p.participant_code || '').toLowerCase();
         const name = (p.full_name || '').toLowerCase();
+        const team = (p.team_name || '').toLowerCase();
         const email = (p.email || '').toLowerCase();
-        return code.includes(q) || name.includes(q) || email.includes(q);
+        const org = (p.organization || '').toLowerCase();
+        return code.includes(q) || name.includes(q) || team.includes(q) || email.includes(q) || org.includes(q);
       })
-      .slice(0, 8);
+      .slice(0, 24);
   }, [participants, participantQuery]);
 
   const handleAward = async (e) => {
@@ -143,7 +145,7 @@ export default function AwardPoints() {
                   type="text"
                   value={participantQuery}
                   onChange={(e) => setParticipantQuery(e.target.value)}
-                  placeholder="Type participant code (e.g. P001, P420), name, or email..."
+                  placeholder="Type team name (e.g. TESTER, Midnight Mavericks) or code (TM001)..."
                   className="w-full glass-input pl-10 pr-4 py-2.5 text-xs text-white rounded-xl"
                 />
               </div>

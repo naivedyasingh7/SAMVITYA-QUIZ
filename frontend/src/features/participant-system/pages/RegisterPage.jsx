@@ -10,7 +10,7 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams();
   const teamParam = searchParams.get('team') || '';
   const sidParam = searchParams.get('sid') || '';
-  const [tab, setTab] = useState('register'); // 'register' | 'team' | 'login'
+  const [tab, setTab] = useState(searchParams.get('tab') || (teamParam ? 'register' : 'team')); // 'team' | 'register' | 'login'
 
   // Team login form state (common user/pass for all participants of a team)
   const [teamUsername, setTeamUsername] = useState('');
@@ -34,8 +34,8 @@ export default function RegisterPage() {
   const handleTeamLoginSubmit = async (e) => {
     e?.preventDefault();
     setError(null);
-    if (!teamUsername.trim() || !teamPassword) {
-      setError('Please enter your common Team Username and Team Password.');
+    if (!teamUsername.trim() || !teamPassword.trim()) {
+      setError('Please enter your Team Name (or Code) and Team Password.');
       return;
     }
 
@@ -43,7 +43,7 @@ export default function RegisterPage() {
     try {
       await loginTeam({
         teamUsername: teamUsername.trim(),
-        password: teamPassword
+        password: teamPassword.trim()
       });
       navigate('/participant/dashboard');
     } catch (err) {
@@ -103,7 +103,7 @@ export default function RegisterPage() {
     setError(null);
     setIsLoading(true);
     try {
-      await loginTeam({ teamUsername: 'TEAM-ALPHA', password: 'Alpha@2026' });
+      await loginTeam({ teamUsername: 'TESTER', password: '1234' });
       navigate('/participant/dashboard');
     } catch (err) {
       setError(err.message || 'Demo team login failed');
@@ -121,7 +121,7 @@ export default function RegisterPage() {
           </div>
           <h2 className="text-xl font-bold text-white tracking-tight">Team &amp; Participant Portal</h2>
           <p className="text-xs text-slate-400">
-            Sign in with your team&apos;s shared credentials to view all teammates&apos; live quiz &amp; offline game scores.
+            Sign in with your unique Team Name and Password to play the live quiz and view your team&apos;s live score.
           </p>
         </div>
 
@@ -182,28 +182,28 @@ export default function RegisterPage() {
           <form onSubmit={handleTeamLoginSubmit} className="space-y-4 text-xs" autoComplete="off">
             <div>
               <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1.5 text-[11px]">
-                Team Username
+                Team Name or Code *
               </label>
               <input
                 type="text"
                 required
                 value={teamUsername}
                 onChange={(e) => setTeamUsername(e.target.value)}
-                placeholder="e.g. TEAM-ALPHA"
+                placeholder="e.g. Midnight Mavericks or TESTER"
                 className="glass-input w-full px-3 py-2 text-xs font-mono"
               />
             </div>
 
             <div>
               <label className="block font-medium text-slate-300 uppercase tracking-wider mb-1.5 text-[11px]">
-                Common Team Password
+                Team Password *
               </label>
               <input
                 type="password"
                 required
                 value={teamPassword}
                 onChange={(e) => setTeamPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="••••••••"
                 className="glass-input w-full px-3 py-2 text-xs font-mono"
               />
             </div>
@@ -214,7 +214,7 @@ export default function RegisterPage() {
               className="w-full py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5"
             >
               <Lock className="w-3.5 h-3.5" />
-              <span>{isLoading ? 'Verifying Team...' : 'Sign In to Team Dashboard'}</span>
+              <span>{isLoading ? 'Verifying Team...' : 'Sign In with Team Credentials'}</span>
             </Button>
           </form>
         ) : tab === 'login' ? (

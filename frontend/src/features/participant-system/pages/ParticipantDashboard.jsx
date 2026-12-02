@@ -174,13 +174,26 @@ export default function ParticipantDashboard() {
                 Team Participants &amp; Live Activity
               </h3>
             </div>
-            <Link
-              to={`/register?team=${encodeURIComponent(team.team_username || team.team_name || '')}`}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white text-xs font-bold shadow-md"
-            >
-              <PlayCircle className="w-4 h-4" />
-              <span>Register Member Pass to Play Quiz</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              {currentUser?.participantId && (
+                <Link
+                  to={`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${currentUser.participantId}${
+                    activeSessionId ? `&sid=${activeSessionId}` : ''
+                  }`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md"
+                >
+                  <PlayCircle className="w-4 h-4" />
+                  <span>Play Live Quiz</span>
+                </Link>
+              )}
+              <Link
+                to={`/register?team=${encodeURIComponent(team.team_username || team.team_name || '')}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-slate-200 text-xs font-semibold transition-colors"
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Register Member</span>
+              </Link>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
