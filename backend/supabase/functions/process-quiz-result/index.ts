@@ -250,6 +250,7 @@ serve(async (req) => {
       provider = "native",
       external_result_id,
       answers,
+      answer_times,
       question_ids,
       raw_score,
       max_score,
@@ -495,7 +496,15 @@ serve(async (req) => {
           selectedIdx < q.options.length &&
           selectedIdx === Number(q.correct_index)
         ) {
-          serverEarned += pts;
+          const rawElapsed = answer_times && typeof answer_times === "object" ? answer_times[q.id] : undefined;
+          const safeElapsed = Number.isFinite(Number(rawElapsed))
+            ? Math.max(0, Math.min(10, Number(rawElapsed)))
+            : 10;
+          const speedEarned =
+            safeElapsed <= 5
+              ? pts
+              : Math.max(0, Math.round(pts - 2 * (safeElapsed - 5) * (pts / 10)));
+          serverEarned += speedEarned;
           serverCorrect += 1;
         }
       }

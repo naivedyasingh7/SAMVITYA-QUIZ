@@ -62,6 +62,7 @@ export const quizService = {
           provider: normalized.provider || providerName,
           external_result_id: normalized.external_result_id,
           answers: rawPayload.answers || null,
+          answer_times: rawPayload.answer_times || null,
           question_ids: rawPayload.question_ids || null,
           raw_score: normalized.raw_score,
           max_score: normalized.max_score,

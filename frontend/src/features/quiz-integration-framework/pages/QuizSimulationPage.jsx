@@ -9,6 +9,15 @@ import { Button } from '../../../shared/components/Button.jsx';
 import { Trophy, AlertCircle, CheckCircle2, Check, Radio, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const QUESTION_TIME_LIMIT = 10;
+
+function computeSpeedPoints(basePoints = 10, elapsedSeconds = 0) {
+  const safeElapsed = Number.isFinite(Number(elapsedSeconds))
+    ? Math.max(0, Math.min(QUESTION_TIME_LIMIT, Number(elapsedSeconds)))
+    : QUESTION_TIME_LIMIT;
+  if (safeElapsed <= 5) return basePoints;
+  const penalty = 2 * (safeElapsed - 5) * (basePoints / 10);
+  return Math.max(0, Math.round(basePoints - penalty));
+}
 const DEVICE_TOKEN_KEY = 'epms_device_token';
 
 function getOrCreateDeviceToken() {
@@ -41,6 +50,7 @@ export default function QuizSimulationPage() {
   const [attemptId, setAttemptId] = useState(() => searchParams.get('aid') || '');
   const [questions, setQuestions] = useState([]);
   const [selectedAnswers, setSelectedAnswers] = useState({});
+  const [answerTimes, setAnswerTimes] = useState({});
   const [expiredQuestions, setExpiredQuestions] = useState({});
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
   const [timeLeftByQuestion, setTimeLeftByQuestion] = useState({});
@@ -233,7 +243,10 @@ export default function QuizSimulationPage() {
 
   const handleSelectAnswer = (qId, optionIdx, questionIdx = activeQuestionIdx) => {
     if (submissionResult || isSubmitting || expiredQuestions[qId]) return;
+    const remaining = timeLeftByQuestion[qId] ?? QUESTION_TIME_LIMIT;
+    const elapsed = Math.max(0, QUESTION_TIME_LIMIT - remaining);
     setSelectedAnswers((prev) => ({ ...prev, [qId]: optionIdx }));
+    setAnswerTimes((prev) => (prev[qId] !== undefined ? prev : { ...prev, [qId]: elapsed }));
 
     if (!isAdminPaced && questionIdx < questions.length - 1) {
       if (advanceTimerRef.current) {
@@ -265,7 +278,7 @@ export default function QuizSimulationPage() {
         const ref = byId.get(q.id) || q;
         const pts = Number(ref.points) || 10;
         if (selectedAnswers[q.id] === ref.correctIndex) {
-          localRawScore += pts;
+          localRawScore += computeSpeedPoints(pts, answerTimes[q.id] ?? 0);
           localCorrectCount += 1;
         }
       });
@@ -281,6 +294,7 @@ export default function QuizSimulationPage() {
       provider: 'native',
       external_result_id: `NATIVE-${sessionState?.id || 'default'}-${participantId}-${attemptId || Date.now()}`,
       answers: selectedAnswers,
+      answer_times: answerTimes,
       question_ids: questions.map((q) => q.id),
       raw_score: localRawScore,
       max_score: maxPossiblePoints,
@@ -538,7 +552,10 @@ export default function QuizSimulationPage() {
                       </span>
                     )}
                     <span className="text-[10px] font-mono tabular-nums bg-white/[0.04] text-slate-300 px-2 py-0.5 rounded-md border border-white/10">
-                      {activeQuestion.points || 10} pts
+                      {computeSpeedPoints(
+                        activeQuestion.points || 10,
+                        answerTimes[activeQuestion.id] ?? (QUESTION_TIME_LIMIT - timeLeft)
+                      )}/{activeQuestion.points || 10} pts
                     </span>
                   </div>
                 </div>
