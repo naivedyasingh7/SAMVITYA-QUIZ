@@ -21,7 +21,7 @@ export default function AwardPoints() {
     const init = async () => {
       const pList = await adminService.getAllParticipants();
       const aList = (await activityService.listActivities()).filter(
-        (a) => a.type === 'offline_challenge' || a.is_active
+        (a) => a.type === 'offline_challenge' || a.activity_type === 'offline_game'
       );
       setParticipants(pList);
       setActivities(aList);

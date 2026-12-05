@@ -8,7 +8,7 @@ import { Card } from '../../../shared/components/Card.jsx';
 import { Button } from '../../../shared/components/Button.jsx';
 import { Trophy, AlertCircle, CheckCircle2, Check, Radio, Clock, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const QUESTION_TIME_LIMIT = 5;
+const QUESTION_TIME_LIMIT = 10;
 const DEVICE_TOKEN_KEY = 'epms_device_token';
 
 function getOrCreateDeviceToken() {
@@ -96,7 +96,7 @@ export default function QuizSimulationPage() {
           alreadySubmitted: true,
           data: data.existing_result,
           scoring: {
-            points: data.existing_result.raw_score
+            points: data.existing_result.awarded_points ?? data.existing_result.raw_score
           }
         });
       }

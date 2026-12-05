@@ -101,7 +101,7 @@ export default function AdminDashboard() {
 
   const txBadge = (type) => {
     if (type === 'quiz_award') return { label: 'QUIZ', cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' };
-    if (type === 'offline_challenge') return { label: 'OFFLINE', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
+    if (type === 'offline_challenge' || type === 'offline_award') return { label: 'OFFLINE', cls: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' };
     return { label: 'ADJUST', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' };
   };
 

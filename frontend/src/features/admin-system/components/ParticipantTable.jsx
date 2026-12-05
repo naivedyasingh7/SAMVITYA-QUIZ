@@ -40,7 +40,11 @@ export function ParticipantTable({
   }, [transactions]);
 
   const handleOpenProfile = (p) => {
-    const history = eventStore.getTransactions({ participantId: p.participant_id || p.id });
+    const pid = p.participant_id || p.id;
+    const history =
+      transactions.length > 0
+        ? transactions.filter((tx) => tx.participant_id === pid || (p.team_id && tx.team_id === p.team_id))
+        : eventStore.getTransactions({ participantId: pid });
     setSelectedProfile({ ...p, history });
   };
 

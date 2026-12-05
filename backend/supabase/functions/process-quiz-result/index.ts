@@ -1,11 +1,25 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.3";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS"
-};
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/([a-z0-9-]+\.)?vercel\.app$/i,
+  /^http:\/\/localhost(:\d+)?$/i,
+  /^http:\/\/127\.0\.0\.1(:\d+)?$/i
+];
+
+function getCorsHeaders(req: Request) {
+  const origin = req.headers.get("origin") || "";
+  const configuredOrigin = Deno.env.get("ALLOWED_ORIGIN") || "";
+  const allowed =
+    (configuredOrigin && origin === configuredOrigin) ||
+    ALLOWED_ORIGIN_PATTERNS.some((re) => re.test(origin));
+  return {
+    "Access-Control-Allow-Origin": allowed ? origin : configuredOrigin || "https://samvitya-quiz.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin"
+  };
+}
 
 function seededRandom(seedStr: string): () => number {
   let h = 2166136261 >>> 0;
@@ -32,6 +46,7 @@ function deterministicShuffle<T>(items: T[], seedStr: string): T[] {
 }
 
 serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
@@ -435,38 +450,40 @@ serve(async (req) => {
 
     // Server-side grading whenever native quiz or answers object is provided (never trust client raw_score)
     if (provider === "native" || hasAnswersPayload) {
-      const candidateIds = Array.isArray(question_ids) && question_ids.length > 0
-        ? question_ids.map(String)
-        : Object.keys(answers || {});
-
-      if (candidateIds.length === 0) {
-        return new Response(
-          JSON.stringify({ success: false, error: "Submitted answers cannot be empty for native quiz verification" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-
-      const { data: dbQuestions, error: qFetchErr } = await supabase
+      const { data: allActiveQuestions, error: qFetchErr } = await supabase
         .from("quiz_questions")
-        .select("id, options, correct_index, points")
+        .select("id, options, correct_index, points, sort_order")
         .eq("activity_id", activity_id)
-        .in("id", candidateIds)
-        .eq("is_active", true);
+        .eq("is_active", true)
+        .order("sort_order", { ascending: true })
+        .order("id", { ascending: true });
 
       if (qFetchErr) throw qFetchErr;
 
-      if (!dbQuestions || dbQuestions.length === 0) {
+      if (!allActiveQuestions || allActiveQuestions.length === 0) {
         return new Response(
           JSON.stringify({ success: false, error: "No valid active questions found for server-side verification" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
+      const { data: sessRow } = await supabase
+        .from("event_sessions")
+        .select("quiz_mode")
+        .eq("id", resolvedSessionId)
+        .maybeSingle();
+
+      let assignedQuestions = allActiveQuestions;
+      if (sessRow?.quiz_mode !== "admin_paced" && assignedQuestions.length > 10) {
+        const seedKey = `${resolvedSessionId}:${participant_id}:${activity_id}`;
+        assignedQuestions = deterministicShuffle(assignedQuestions, seedKey).slice(0, 10);
+      }
+
       let serverEarned = 0;
       let serverMax = 0;
       let serverCorrect = 0;
 
-      for (const q of dbQuestions) {
+      for (const q of assignedQuestions) {
         const pts = Number(q.points) || 10;
         serverMax += pts;
         const selectedIdx = (answers || {})[q.id];
@@ -488,6 +505,33 @@ serve(async (req) => {
       correctCount = serverCorrect;
       gradedServerSide = true;
     } else {
+      const authHeader = req.headers.get("authorization") || req.headers.get("Authorization") || "";
+      const token = authHeader.replace(/^Bearer\s+/i, "").trim();
+      if (!token) {
+        return new Response(
+          JSON.stringify({ success: false, error: "External quiz score submission requires admin authentication." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const { data: authData, error: authErr } = await supabase.auth.getUser(token);
+      if (authErr || !authData?.user) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Invalid admin session token." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const { data: adminRow } = await supabase
+        .from("admins")
+        .select("id, is_active")
+        .eq("id", authData.user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (!adminRow) {
+        return new Response(
+          JSON.stringify({ success: false, error: "Admin privileges required for manual score ingestion." }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       safeMaxScore = Math.max(1, Number(max_score || 100));
       boundedRaw = Math.max(0, Math.min(safeMaxScore, Number(raw_score || 0)));
     }
@@ -496,7 +540,17 @@ serve(async (req) => {
       ? 0
       : Math.round((boundedRaw / safeMaxScore) * maxPts);
 
-    const resolvedAttemptId = attempt_id || crypto.randomUUID();
+    let resolvedAttemptId = crypto.randomUUID();
+    if (attempt_id) {
+      const { data: existingAtt } = await supabase
+        .from("quiz_attempts")
+        .select("id, participant_id, team_id")
+        .eq("id", attempt_id)
+        .maybeSingle();
+      if (!existingAtt || existingAtt.participant_id === participant_id || (resolvedTeamId && existingAtt.team_id === resolvedTeamId)) {
+        resolvedAttemptId = attempt_id;
+      }
+    }
     const { error: attErr } = await supabase
       .from("quiz_attempts")
       .upsert({

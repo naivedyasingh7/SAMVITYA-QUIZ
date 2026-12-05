@@ -1,4 +1,4 @@
-﻿import { eventStore } from '../../../shared/services/eventStore.js';
+import { eventStore } from '../../../shared/services/eventStore.js';
 import { isLiveSupabaseMode, parseEdgeFunctionError, supabase } from '../../../shared/services/supabaseMode.js';
 
 const DEFAULT_PUBLIC_SESSION_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -48,7 +48,6 @@ export const leaderboardService = {
           participants!inner (
             participant_code,
             full_name,
-            email,
             status,
             event_session_id
           )

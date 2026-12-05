@@ -502,7 +502,7 @@ P003,90,Algorithmic Duel`);
                       </td>
                       <td className="py-2.5 px-4">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/[0.05] border border-white/10 text-slate-300">
-                          {tx.admin_id}
+                          {tx.created_by_admin_id || tx.admin_id || 'ADMIN'}
                         </span>
                       </td>
                     </tr>
