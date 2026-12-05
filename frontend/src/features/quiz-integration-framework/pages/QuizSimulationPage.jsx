@@ -43,7 +43,7 @@ export default function QuizSimulationPage() {
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [expiredQuestions, setExpiredQuestions] = useState({});
   const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(QUESTION_TIME_LIMIT);
+  const [timeLeftByQuestion, setTimeLeftByQuestion] = useState({});
   const advanceTimerRef = useRef(null);
   const handleSubmitRef = useRef(null);
   const [isLoadingSession, setIsLoadingSession] = useState(Boolean(participantId));
@@ -162,6 +162,9 @@ export default function QuizSimulationPage() {
   const activeQuestionId = activeQuestion?.id || null;
   const isCurrentAnswered = Boolean(activeQuestionId && selectedAnswers[activeQuestionId] !== undefined);
   const isCurrentExpired = Boolean(activeQuestionId && expiredQuestions[activeQuestionId]);
+  const timeLeft = activeQuestionId
+    ? (timeLeftByQuestion[activeQuestionId] ?? QUESTION_TIME_LIMIT)
+    : QUESTION_TIME_LIMIT;
   const isQuizActive = Boolean(
     participantId &&
     activeQuestionId &&
@@ -171,37 +174,33 @@ export default function QuizSimulationPage() {
     sessionState?.status === 'live'
   );
 
-  // Reset countdown whenever the active question changes
-  useEffect(() => {
-    setTimeLeft(QUESTION_TIME_LIMIT);
-  }, [activeQuestionId, activeQuestionIdx]);
-
-  // 5-second per-question countdown; if unanswered when it hits 0, question expires and is gone
+  // Per-question 10-second countdown persisted across question navigation
   useEffect(() => {
     if (!isQuizActive || isCurrentAnswered || isCurrentExpired) {
       return undefined;
     }
 
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          setExpiredQuestions((exp) => ({ ...exp, [activeQuestionId]: true }));
-          if (!isAdminPaced) {
-            if (activeQuestionIdx < questions.length - 1) {
-              setCurrentQuestionIdx(activeQuestionIdx + 1);
-            } else {
-              handleSubmitRef.current?.();
-            }
-          }
-          return 0;
+    if (timeLeft <= 0) {
+      setExpiredQuestions((exp) => ({ ...exp, [activeQuestionId]: true }));
+      if (!isAdminPaced) {
+        if (activeQuestionIdx < questions.length - 1) {
+          setCurrentQuestionIdx(activeQuestionIdx + 1);
+        } else {
+          handleSubmitRef.current?.();
         }
-        return prev - 1;
+      }
+      return undefined;
+    }
+
+    const timer = setInterval(() => {
+      setTimeLeftByQuestion((prevMap) => {
+        const current = prevMap[activeQuestionId] ?? QUESTION_TIME_LIMIT;
+        return { ...prevMap, [activeQuestionId]: Math.max(0, current - 1) };
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isQuizActive, isCurrentAnswered, isCurrentExpired, activeQuestionId, activeQuestionIdx, isAdminPaced, questions.length]);
+  }, [isQuizActive, isCurrentAnswered, isCurrentExpired, timeLeft, activeQuestionId, activeQuestionIdx, isAdminPaced, questions.length]);
 
   if (!participantId) {
     return (

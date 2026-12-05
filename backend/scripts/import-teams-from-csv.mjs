@@ -283,7 +283,7 @@ async function main() {
         .single();
 
       if (teamErr) {
-        console.error(`Failed creating team "${teamName}":`, teamErr.message);
+        console.error('Failed creating team "%s": %s', teamName, teamErr.message);
         continue;
       }
       teamRecord = createdTeam;
@@ -328,7 +328,7 @@ async function main() {
         .single();
 
       if (pErr) {
-        console.error(`Failed inserting participant ${m.email}:`, pErr.message);
+        console.error('Failed inserting participant %s: %s', m.email, pErr.message);
         continue;
       }
 
