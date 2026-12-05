@@ -16,7 +16,7 @@ export function PartnersMarqueeSection() {
   const secondaryPartners = [
     {
       name: 'ELEVENLABS',
-      category: 'AI Audio Partner',
+      category: 'Partner',
       icon: (
         <svg viewBox="0 0 36 36" className="w-7 h-7 shrink-0" fill="none" xmlns="http://www.w3.org/2000/svg">
           <rect x="11" y="7" width="4.5" height="22" rx="1.5" fill="#FAF8F5" />
