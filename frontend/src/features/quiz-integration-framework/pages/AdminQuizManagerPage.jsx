@@ -91,6 +91,20 @@ export default function AdminQuizManagerPage() {
     }
   };
 
+  const handleResetQuizData = async () => {
+    if (!window.confirm('Reset ALL quiz attempts, quiz results, and online quiz points for every team? Offline game points will be preserved.')) {
+      return;
+    }
+    try {
+      await quizService.resetQuizData();
+      await loadSessions();
+      setNotification({ type: 'success', message: 'All quiz attempts, results, and online quiz scores have been reset.' });
+      setTimeout(() => setNotification(null), 4000);
+    } catch (err) {
+      setNotification({ type: 'error', message: err.message || 'Failed to reset quiz data' });
+    }
+  };
+
   const handleCreateSession = async (e) => {
     e.preventDefault();
     if (!newEventName.trim() || !newEventPassword.trim()) return;
@@ -208,6 +222,14 @@ export default function AdminQuizManagerPage() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleResetQuizData}
+            className="px-3.5 py-2 text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 rounded-md border border-rose-500/40 transition-colors flex items-center gap-2"
+          >
+            <RotateCcw className="w-3.5 h-3.5 stroke-[1.75]" />
+            <span>Reset Quiz Data</span>
+          </button>
           <Link
             to="/quiz-session"
             className="px-3.5 py-2 text-xs font-medium bg-white/[0.05] hover:bg-white/[0.09] text-white rounded-md border border-white/10 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.04)] transition-colors flex items-center gap-2"

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../../shared/hooks/useAuth.js';
 import { getSupabaseConnectionDiagnostics } from '../../../shared/services/supabaseMode.js';
@@ -14,8 +14,14 @@ export default function RegisterPage() {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
-  const { loginTeam } = useAuth();
+  const { loginTeam, currentUser, isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (currentUser) {
+      navigate(isAdmin ? '/admin/dashboard' : '/participant/dashboard', { replace: true });
+    }
+  }, [currentUser, isAdmin, navigate]);
 
   const handleTeamLoginSubmit = async (e) => {
     e?.preventDefault();

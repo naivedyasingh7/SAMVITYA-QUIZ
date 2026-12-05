@@ -39,7 +39,7 @@ export function Footer() {
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-gray-400 font-bold">
               Engineering Leads & Module Owners
             </span>
-            <span className="font-mono text-xs text-pink-400">VIT B SCSE FOSTA</span>
+            <span className="font-mono text-xs text-pink-400">AIC • VIT BHOPAL</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -65,7 +65,7 @@ export function Footer() {
         {/* Bottom Credits & Social Links */}
         <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-mono text-gray-500">
           <div>
-            © 2026 Protocol Zero Event Points Management System. All rights reserved.
+            © 2026 Protocol Zero • Trained on data, built for humanity.
           </div>
           <div className="flex items-center gap-6">
             <a href="#about" className="hover:text-purple-300 transition-colors">About</a>

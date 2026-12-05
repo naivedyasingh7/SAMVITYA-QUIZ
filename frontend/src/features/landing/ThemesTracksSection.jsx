@@ -243,7 +243,7 @@ export function ThemesTracksSection() {
               </div>
 
               <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono text-gray-400">
-                <span>Branch: <code className="text-purple-300">{active.branch}</code></span>
+                <span className="text-purple-300">Protocol Zero &apos;26 • Live Module</span>
                 <ArrowUpRight className="w-4 h-4 text-white" />
               </div>
             </div>

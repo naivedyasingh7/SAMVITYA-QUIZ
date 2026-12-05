@@ -11,22 +11,17 @@ export function HeaderNav({ onOpenRegister }) {
         
         {/* Left Side: Brand Mark + Divider + MENU Trigger */}
         <div className="flex items-center gap-4 sm:gap-6 pointer-events-auto mix-blend-difference">
-          {/* Geometric SVG Brand Logo */}
+          {/* AIC Club SVG Brand Logo */}
           <Link
             to="/"
-            aria-label="Home"
-            className="group flex items-center justify-center text-white hover:opacity-85 transition-opacity"
+            aria-label="AIC VIT Bhopal Home"
+            className="group flex items-center gap-2.5 text-white hover:opacity-85 transition-opacity"
           >
-            <svg
-              className="w-6 h-6 sm:w-7 sm:h-7 fill-current text-white transition-transform group-hover:scale-105"
-              viewBox="0 0 895 1000"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <path d="M0 0H335.426L559.574 400.568L895 1000H559.574L335.426 599.432L0 0Z" />
-              <path fillRule="evenodd" clipRule="evenodd" d="M335.426 1000H0L335.426 599.432V1000Z" />
-              <path fillRule="evenodd" clipRule="evenodd" d="M559.574 0H895L559.574 400.568V0Z" />
-            </svg>
+            <img
+              src="/logo.svg"
+              alt="AIC VIT Bhopal"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full transition-transform group-hover:scale-105"
+            />
           </Link>
 
           {/* Vertical Hairline Divider */}
@@ -92,14 +87,15 @@ export function HeaderNav({ onOpenRegister }) {
             </a>
             <a
               href="#register"
-              onClick={() => {
+              onClick={(e) => {
+                e.preventDefault();
                 setMenuOpen(false);
                 onOpenRegister?.();
               }}
               className="hover:text-pink-400 transition-colors flex items-center gap-4 group"
             >
               <span className="font-mono text-sm sm:text-xl font-normal text-gray-500 group-hover:text-pink-400">02</span>
-              <span>QR REGISTRATION</span>
+              <span>TEAM PORTAL</span>
             </a>
             <a
               href="#sdg-section"
@@ -125,21 +121,12 @@ export function HeaderNav({ onOpenRegister }) {
               <span className="font-mono text-sm sm:text-xl font-normal text-gray-500 group-hover:text-purple-400">05</span>
               <span>LIVE LEADERBOARD</span>
             </a>
-            <Link
-              to="/admin"
-              onClick={() => setMenuOpen(false)}
-              className="hover:text-amber-400 transition-colors flex items-center gap-4 group"
-            >
-              <span className="font-mono text-sm sm:text-xl font-normal text-gray-500 group-hover:text-amber-400">06</span>
-              <span>ADMIN & REFEREE HUB</span>
-            </Link>
           </nav>
 
           {/* Bottom Footer Info inside Menu */}
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 text-xs font-mono text-gray-500 pt-6 border-t border-white/10">
-            <div>DEPARTMENT OF COMPUTER SCIENCE & ENGG • SCSE FOSTA</div>
+            <div>AIC • VIT BHOPAL</div>
             <div className="flex items-center gap-6 text-gray-300">
-              <a href="#about" onClick={() => setMenuOpen(false)} className="hover:text-white">Architecture</a>
               <a href="#timeline" onClick={() => setMenuOpen(false)} className="hover:text-white">Schedule</a>
               <a href="#faq" onClick={() => setMenuOpen(false)} className="hover:text-white">FAQ</a>
             </div>

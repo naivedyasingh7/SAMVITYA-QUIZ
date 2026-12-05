@@ -25,7 +25,11 @@ export function Navbar() {
     { to: '/', label: 'Home', icon: Home, active: location.pathname === '/' },
     { to: '/leaderboard', label: 'Leaderboard', icon: Award, active: isLeaderboardActive },
     { to: '/quiz-simulation', label: 'Online Quiz Centre', icon: PlayCircle, active: isQuizActive && !isAdminActive },
-    { to: '/admin/dashboard', label: 'Admin Dashboard', icon: Shield, active: isAdminActive }
+    ...(isAdmin
+      ? [{ to: '/admin/dashboard', label: 'Admin Dashboard', icon: Shield, active: isAdminActive }]
+      : currentUser
+        ? [{ to: '/participant/dashboard', label: 'Team Dashboard', icon: Shield, active: location.pathname.includes('/participant') }]
+        : [])
   ];
 
   return (

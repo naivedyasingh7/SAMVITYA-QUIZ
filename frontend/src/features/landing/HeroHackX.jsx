@@ -15,7 +15,7 @@ export function HeroHackX({ onOpenRegister, onOpenSimulator, onOpenEventQR }) {
         <div className="overflow-visible pb-1 sm:pb-2">
           <div className="inline-flex items-center justify-center rounded-full border border-white/30 bg-white/10 px-4 py-1.5 md:px-8 md:py-3 shadow-[0_8px_32px_rgba(0,0,0,0.25)] backdrop-blur-md text-[0.26em] md:text-[0.22em] tracking-[0.15em] uppercase">
             <span className="text-center font-sans font-semibold uppercase tracking-wide text-[#FAF8F5] whitespace-normal sm:whitespace-nowrap max-w-[85vw] sm:max-w-none leading-tight text-[11px] sm:text-[13px] md:text-[15px]">
-              DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING, SCSE, FOSTA
+              AIC • VIT BHOPAL
             </span>
           </div>
         </div>

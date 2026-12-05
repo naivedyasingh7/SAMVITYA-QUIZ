@@ -8,7 +8,6 @@ import { RegisterBannerSection } from './RegisterBannerSection.jsx';
 import { ThemesTracksSection } from './ThemesTracksSection.jsx';
 import { ActivitiesShowcase } from './ActivitiesShowcase.jsx';
 import { LeaderboardSection } from './LeaderboardSection.jsx';
-import { ArchitectureGuarantees } from './ArchitectureGuarantees.jsx';
 import { EventTimeline } from './EventTimeline.jsx';
 import { FAQSection } from './FAQSection.jsx';
 import { PartnersMarqueeSection } from './PartnersMarqueeSection.jsx';
@@ -22,6 +21,14 @@ export default function LandingPage() {
   const { currentUser } = useAuth();
   const supabaseDiag = getSupabaseConnectionDiagnostics();
   const [isEventQROpen, setIsEventQROpen] = useState(false);
+
+  const handleOpenRegister = () => {
+    if (currentUser) {
+      navigate(currentUser.role === 'admin' ? '/admin/dashboard' : '/participant/dashboard');
+    } else {
+      navigate('/register');
+    }
+  };
 
   const handleOpenLiveQuiz = () => {
     if (currentUser) {
@@ -54,13 +61,13 @@ export default function LandingPage() {
       <BackgroundMesh />
 
       {/* 2. Exact HackX Header with MENU Trigger & Fullscreen Overlay */}
-      <HeaderNav onOpenRegister={() => navigate('/register')} />
+      <HeaderNav onOpenRegister={handleOpenRegister} />
 
       {/* 3. Main Page Flow */}
       <main className="relative z-10 flex-grow">
         {/* Exact HackX Hero Stack with Admin vs Participant choice */}
         <HeroHackX
-          onOpenRegister={() => navigate('/register')}
+          onOpenRegister={handleOpenRegister}
           onOpenSimulator={handleOpenLiveQuiz}
           onOpenEventQR={() => setIsEventQROpen(true)}
         />
@@ -69,7 +76,7 @@ export default function LandingPage() {
         <StatsArchiveSection />
 
         {/* Exact HackX Register Gradient Banner */}
-        <RegisterBannerSection onOpenRegister={() => navigate('/register')} />
+        <RegisterBannerSection onOpenRegister={handleOpenRegister} />
 
         {/* Exact HackX Themes & Tracks with Horizontal Marquee & 3D Split-Screen Explorer */}
         <ThemesTracksSection />
@@ -79,9 +86,6 @@ export default function LandingPage() {
 
         {/* Live Leaderboard & Top 3 Podium */}
         <LeaderboardSection onOpenSimulator={handleOpenLiveQuiz} />
-
-        {/* System Architecture & Technical Guarantees */}
-        <ArchitectureGuarantees />
 
         {/* Event Schedule Timeline */}
         <EventTimeline />

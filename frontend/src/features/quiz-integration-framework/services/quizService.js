@@ -301,6 +301,18 @@ export const quizService = {
     return data.session;
   },
 
+  async resetQuizData() {
+    if (!isLiveSupabaseMode()) return { success: true };
+    const { data, error } = await supabase.functions.invoke('admin-award-points', {
+      body: { action: 'reset_quiz_data' }
+    });
+    if (error || !data?.success) {
+      const msg = await parseEdgeFunctionError(error, data, 'Failed to reset quiz data');
+      throw new Error(msg);
+    }
+    return data;
+  },
+
   async listAdminQuestions(activityId = '11111111-1111-1111-1111-111111111111') {
     if (!isLiveSupabaseMode()) {
       return questionBankService.getQuestions(activityId);

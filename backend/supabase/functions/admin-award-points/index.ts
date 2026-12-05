@@ -213,6 +213,35 @@ serve(async (req) => {
       });
     }
 
+    if (action === "reset_quiz_data") {
+      await supabase.from("quiz_results").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      await supabase.from("quiz_attempts").delete().neq("id", "00000000-0000-0000-0000-000000000000");
+      await supabase.from("points_transactions").delete().eq("transaction_type", "quiz_award");
+
+      const { data: lbRows } = await supabase
+        .from("leaderboard")
+        .select("participant_id, offline_points");
+
+      if (Array.isArray(lbRows) && lbRows.length > 0) {
+        for (const row of lbRows) {
+          const offlinePts = Number(row.offline_points) || 0;
+          await supabase
+            .from("leaderboard")
+            .update({ online_points: 0, total_points: offlinePts, last_updated_at: new Date().toISOString() })
+            .eq("participant_id", row.participant_id);
+        }
+      }
+
+      await supabase
+        .from("event_sessions")
+        .update({ status: "waiting", current_question_index: 0 })
+        .neq("id", "00000000-0000-0000-0000-000000000000");
+
+      return new Response(JSON.stringify({ success: true, message: "All quiz data reset." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
+
     if (action === "list_questions") {
       const activityId = body.activity_id || "11111111-1111-1111-1111-111111111111";
       const { data, error } = await supabase

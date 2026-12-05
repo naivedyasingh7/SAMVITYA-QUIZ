@@ -200,23 +200,12 @@ export default function ParticipantDashboard() {
               </h3>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {currentUser?.participantId && (
-                <Link
-                  to={`/quiz-simulation?act=11111111-1111-1111-1111-111111111111&pid=${currentUser.participantId}${
-                    activeSessionId ? `&sid=${activeSessionId}` : ''
-                  }`}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md"
-                >
-                  <PlayCircle className="w-4 h-4" />
-                  <span>Play Live Quiz</span>
-                </Link>
-              )}
               <Link
-                to={`/register?team=${encodeURIComponent(team.team_username || team.team_name || '')}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] border border-white/15 text-slate-200 text-xs font-semibold transition-colors"
+                to="/quiz-simulation?act=11111111-1111-1111-1111-111111111111"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md"
               >
-                <Users className="w-3.5 h-3.5" />
-                <span>Register Member</span>
+                <PlayCircle className="w-4 h-4" />
+                <span>Play Online Quiz</span>
               </Link>
             </div>
           </div>
@@ -245,7 +234,11 @@ export default function ParticipantDashboard() {
                   team.members.map((m) => (
                     <tr key={m.id} className="hover:bg-white/[0.03] transition-colors">
                       <td className="py-3.5 px-4 font-mono font-bold text-indigo-300">{m.participant_code}</td>
-                      <td className="py-3.5 px-4 font-bold text-white text-sm">{m.full_name}</td>
+                      <td className="py-3.5 px-4 font-bold text-white text-sm">
+                        {m.full_name && !/^member\s*\d+$/i.test(m.full_name.trim())
+                          ? m.full_name
+                          : currentUser?.leaderName || team.leader_name || m.full_name || 'Team Leader'}
+                      </td>
                       <td className="py-3.5 px-4 text-slate-300 max-w-xs truncate" title={m.latest_activity}>
                         {m.latest_activity}
                       </td>

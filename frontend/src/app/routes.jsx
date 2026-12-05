@@ -125,17 +125,7 @@ export function AppRoutes() {
           }
         />
 
-        {/* Phase 3: Quiz integration framework (Ashwin) */}
-        <Route
-          path="/quiz-integrations"
-          element={
-            <ProtectedRoute requiredRole="admin">
-              <WithAdminSidebar alwaysShow={false}>
-                <QuizIntegrationsPage />
-              </WithAdminSidebar>
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/quiz-integrations" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="/quiz-simulation" element={<QuizSimulationPage />} />
         <Route path="/quiz-session" element={<QuizSimulationPage />} />
         <Route
@@ -149,20 +139,21 @@ export function AppRoutes() {
           }
         />
 
-        {/* Phase 4: Automatic scoring (Divya) */}
+        {/* Phase 4: Automatic scoring (removed from UI) */}
+        <Route path="/scoring" element={<Navigate to="/admin/dashboard" replace />} />
+
+        {/* Phase 5: Leaderboard & analytics */}
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route
-          path="/scoring"
+          path="/admin/leaderboard"
           element={
             <ProtectedRoute requiredRole="admin">
               <WithAdminSidebar>
-                <ScoringManagement />
+                <LeaderboardPage />
               </WithAdminSidebar>
             </ProtectedRoute>
           }
         />
-
-        {/* Phase 5: Leaderboard & analytics (Priyansh) */}
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route
           path="/leaderboard/analytics"
           element={
@@ -174,17 +165,8 @@ export function AppRoutes() {
           }
         />
 
-        {/* Phase 6: Testing and deployment (Naivedya) */}
-        <Route
-          path="/testing"
-          element={
-            <ProtectedRoute requiredRole="admin">
-              <WithAdminSidebar alwaysShow={false}>
-                <TestingPortal />
-              </WithAdminSidebar>
-            </ProtectedRoute>
-          }
-        />
+        {/* Phase 6: Testing portal (removed from UI) */}
+        <Route path="/testing" element={<Navigate to="/admin/dashboard" replace />} />
 
         {/* Catch-all */}
         <Route path="*" element={<Navigate to="/" replace />} />

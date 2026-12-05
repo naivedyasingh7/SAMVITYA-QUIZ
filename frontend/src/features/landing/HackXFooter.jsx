@@ -50,18 +50,6 @@ export function HackXFooter() {
             </span>
             <span className="block">together</span>
           </h2>
-
-          <div className="pt-4 border-t border-white/10 w-full">
-            <p className="font-mono text-xs uppercase tracking-widest text-gray-500 mb-1">
-              Contact us
-            </p>
-            <a
-              href="mailto:protocolzero@vitb.ac.in"
-              className="font-mono text-sm sm:text-base text-purple-300 hover:text-white transition-colors"
-            >
-              protocolzero@vitb.ac.in
-            </a>
-          </div>
         </div>
 
         {/* Right 2-Column Team Grid (Exact HackX 4.0 Layout) */}
@@ -87,11 +75,11 @@ export function HackXFooter() {
       {/* Bottom Bar: Copyright & Socials */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-12 sm:pt-16 border-t border-white/10 mt-16 text-xs font-mono text-gray-500">
         <div>
-          © 2026 Protocol Zero Event Points Management System. All rights reserved.
+          © 2026 Protocol Zero • Trained on data, built for humanity.
         </div>
         <div className="flex items-center gap-6">
           <a
-            href="https://www.linkedin.com"
+            href="https://www.linkedin.com/company/ai-club-vit-bhopal/"
             target="_blank"
             rel="noopener noreferrer"
             className="text-gray-400 hover:text-white transition-colors"
@@ -99,7 +87,7 @@ export function HackXFooter() {
             LinkedIn
           </a>
           <a
-            href="https://www.instagram.com"
+            href="https://www.instagram.com/aiclub.vitb/"
             target="_blank"
             rel="noopener noreferrer"
             className="text-gray-400 hover:text-white transition-colors"
@@ -107,7 +95,7 @@ export function HackXFooter() {
             Instagram
           </a>
           <span className="text-gray-600">|</span>
-          <span className="text-gray-400">VIT B University</span>
+          <span className="text-gray-400">AIC • VIT Bhopal</span>
         </div>
       </div>
 

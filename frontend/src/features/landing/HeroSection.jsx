@@ -12,10 +12,10 @@ export function HeroSection({ onOpenRegister, onOpenSimulator }) {
       {/* Hero Content Container */}
       <div className="relative z-10 max-w-5xl mx-auto flex flex-col items-center text-center">
         
-        {/* Top Floating Pill Tag (Department of CSE • VIT B) */}
+        {/* Top Floating Pill Tag (AIC • VIT Bhopal) */}
         <div className="inline-flex items-center justify-center rounded-full border border-white/20 bg-white/[0.04] px-4 py-1.5 sm:px-6 sm:py-2 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.3)] mb-4 sm:mb-6 animate-in fade-in duration-500">
           <span className="font-sans font-semibold uppercase tracking-[0.18em] sm:tracking-[0.22em] text-[#FAF8F5] text-[10px] sm:text-xs">
-            DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING • VIT B UNIVERSITY
+            AIC • VIT BHOPAL
           </span>
         </div>
 

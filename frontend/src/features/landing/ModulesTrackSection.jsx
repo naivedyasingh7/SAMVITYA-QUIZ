@@ -189,11 +189,10 @@ export function ModulesTrackSection() {
                   </div>
                 </div>
 
-                {/* Bottom Bar: Tables & Git Branch */}
+                {/* Bottom Bar */}
                 <div className="pt-3 border-t border-white/[0.08] flex items-center justify-between text-[11px] font-mono text-gray-400">
                   <div className="truncate pr-2">
-                    <span className="text-gray-500">Branch: </span>
-                    <code className="text-purple-300">{mod.branch}</code>
+                    <span className="text-purple-300">Protocol Zero &apos;26</span>
                   </div>
                   <ArrowUpRight className="w-4 h-4 text-gray-400 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0" />
                 </div>

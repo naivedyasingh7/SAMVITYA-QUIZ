@@ -29,14 +29,12 @@ export function AdminSidebar() {
     { to: '/admin/participants', label: 'Participants', icon: Users },
     { to: '/admin/award-points', label: 'Award Points', icon: Award },
     { to: '/admin/activities', label: 'Activities', icon: Activity },
-    { to: '/admin/quiz-manager', label: 'Quiz Manager', icon: FileText }
+    { to: '/admin/quiz-manager', label: 'Quiz Manager', icon: FileText },
+    { to: '/admin/leaderboard', label: 'Leaderboard', icon: Trophy }
   ];
 
   const systemLinks = [
-    { to: '/quiz-integrations', label: 'Quiz Integrations', icon: Cpu },
-    { to: '/scoring', label: 'Scoring Engine', icon: Sliders },
-    { to: '/leaderboard/analytics', label: 'Analytics & Lock', icon: BarChart3 },
-    { to: '/testing', label: 'QA & Load Suite', icon: ShieldCheck }
+    { to: '/leaderboard/analytics', label: 'Analytics & Lock', icon: BarChart3 }
   ];
 
   const handleLogout = () => {

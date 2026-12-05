@@ -50,14 +50,14 @@ function isSessionValid(user) {
 export function AuthProvider({ children }) {
   const [role, setRoleState] = useState(() => {
     try {
-      const savedUser = localStorage.getItem(STORAGE_KEY_USER);
+      const savedUser = sessionStorage.getItem(STORAGE_KEY_USER);
       const parsed = savedUser ? JSON.parse(savedUser) : null;
       if (!isSessionValid(parsed)) {
-        localStorage.removeItem(STORAGE_KEY_ROLE);
-        localStorage.removeItem(STORAGE_KEY_USER);
+        sessionStorage.removeItem(STORAGE_KEY_ROLE);
+        sessionStorage.removeItem(STORAGE_KEY_USER);
         return 'guest';
       }
-      return localStorage.getItem(STORAGE_KEY_ROLE) || 'guest';
+      return sessionStorage.getItem(STORAGE_KEY_ROLE) || 'guest';
     } catch {
       return 'guest';
     }
@@ -65,7 +65,7 @@ export function AuthProvider({ children }) {
 
   const [currentUser, setCurrentUserState] = useState(() => {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY_USER);
+      const saved = sessionStorage.getItem(STORAGE_KEY_USER);
       const parsed = saved ? JSON.parse(saved) : null;
       return isSessionValid(parsed) ? parsed : null;
     } catch {
@@ -82,12 +82,14 @@ export function AuthProvider({ children }) {
           ...newUser,
           expiresAt: Date.now() + SESSION_TTL_MS
         };
-        localStorage.setItem(STORAGE_KEY_ROLE, newRole);
-        localStorage.setItem(STORAGE_KEY_USER, JSON.stringify(sessionPayload));
+        sessionStorage.setItem(STORAGE_KEY_ROLE, newRole);
+        sessionStorage.setItem(STORAGE_KEY_USER, JSON.stringify(sessionPayload));
       } else {
-        localStorage.removeItem(STORAGE_KEY_ROLE);
-        localStorage.removeItem(STORAGE_KEY_USER);
+        sessionStorage.removeItem(STORAGE_KEY_ROLE);
+        sessionStorage.removeItem(STORAGE_KEY_USER);
       }
+      localStorage.removeItem(STORAGE_KEY_ROLE);
+      localStorage.removeItem(STORAGE_KEY_USER);
     } catch (_) { }
   };
 

@@ -98,10 +98,10 @@ export function useLeaderboard(options = {}) {
           });
       }
 
-      // Lightweight fallback poll so strict firewalls/sleep resumes still recover cleanly
+      // Auto-refresh polling every 6 seconds so standings stay live even if WebSocket stalls
       pollTimer = setInterval(() => {
         refresh();
-      }, 12000);
+      }, 6000);
     }
 
     return () => {
