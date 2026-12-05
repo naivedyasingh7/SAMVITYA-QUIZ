@@ -7,75 +7,76 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
   const activities = [
     {
       id: 'act-01',
-      title: 'Cyber Security & Crypto Trivia',
+      title: 'Vault Zero',
       type: 'online_quiz',
-      category: 'Online Speed Quiz',
-      maxPoints: 1000,
+      category: 'Online Game',
+      maxPoints: 100,
       duration: '10 Mins',
-      participants: 0,
-      description: 'Test your knowledge on cryptography, network forensics, OWASP top 10, and modern cyber defense mechanisms.',
-      status: 'Admin Controlled',
-      provider: 'Protocol Zero Engine'
+      href: '',
+      description: 'Crack Vault Zero through multi-stage cyber & logic challenges. Top scorers earn up to 100 points.',
+      status: 'Online Arena #1'
     },
     {
       id: 'act-02',
+      title: 'Prompt Engineer',
+      type: 'online_quiz',
+      category: 'Online Game',
+      maxPoints: 100,
+      duration: '10 Mins',
+      href: '',
+      description: 'Craft precision AI prompts to solve target tasks in minimum turns. Earn up to 100 points.',
+      status: 'Online Arena #2'
+    },
+    {
+      id: 'act-03',
+      title: 'Turing Lens',
+      type: 'online_quiz',
+      category: 'Online Game',
+      maxPoints: 100,
+      duration: '10 Mins',
+      href: '',
+      description: 'Distinguish human vs. machine intelligence and analyze AI outputs under time pressure. Earn up to 100 points.',
+      status: 'Online Arena #3'
+    },
+    {
+      id: 'act-04',
       title: 'Dare wheel',
       type: 'offline_game',
       category: 'Physical Booth Challenge',
       maxPoints: 50,
       duration: '1st: 50 • 2nd: 35 • 3rd: 20',
-      participants: 0,
       description: 'Spin the wheel and conquer live technical & fun dares under pressure. Top 3 performers earn 50 / 35 / 20 points.',
-      status: 'Booth Station #1',
-      provider: 'Top 3 Podium'
+      status: 'Booth Station #1'
     },
     {
-      id: 'act-03',
+      id: 'act-05',
       title: 'Blind.exe',
       type: 'offline_game',
       category: 'Physical Booth Challenge',
       maxPoints: 50,
       duration: '1st: 50 • 2nd: 35 • 3rd: 20',
-      participants: 0,
       description: 'Code and debug blindfolded with your teammate guiding every keystroke. Top 3 teams earn 50 / 35 / 20 points.',
-      status: 'Booth Station #2',
-      provider: 'Top 3 Podium'
+      status: 'Booth Station #2'
     },
     {
-      id: 'act-04',
+      id: 'act-06',
       title: 'Unknown Object.exe',
       type: 'offline_game',
       category: 'Physical Booth Challenge',
       maxPoints: 50,
       duration: '1st: 50 • 2nd: 35 • 3rd: 20',
-      participants: 0,
       description: 'Identify, inspect, and deduce mystery tech & hardware artifacts without visual hints. Top 3 earn 50 / 35 / 20 points.',
-      status: 'Booth Station #3',
-      provider: 'Top 3 Podium'
+      status: 'Booth Station #3'
     },
     {
-      id: 'act-05',
-      title: 'Algorithm & Debugging Blitz',
-      type: 'online_quiz',
-      category: 'Online Speed Quiz',
-      maxPoints: 1000,
-      duration: '15 Mins',
-      participants: 0,
-      description: 'Rapid-fire algorithmic & technical MCQ challenge. Server-verified scoring into the live leaderboard.',
-      status: 'Admin Controlled',
-      provider: 'Protocol Zero Engine'
-    },
-    {
-      id: 'act-06',
+      id: 'act-07',
       title: 'Pairadox',
       type: 'offline_game',
       category: 'Physical Booth Challenge',
       maxPoints: 50,
       duration: '1st: 50 • 2nd: 35 • 3rd: 20',
-      participants: 0,
       description: 'Dual-mind coordination & logic paradox challenge under the clock. Top 3 teams earn 50 / 35 / 20 points.',
-      status: 'Booth Station #4',
-      provider: 'Top 3 Podium'
+      status: 'Booth Station #4'
     }
   ];
 
@@ -115,7 +116,7 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
                 activeFilter === 'online_quiz' ? 'bg-purple-600 text-white shadow-md' : 'text-gray-400 hover:text-white'
               }`}
             >
-              Online Quizzes
+              Online Games
             </button>
             <button
               onClick={() => setActiveFilter('offline_game')}
@@ -174,15 +175,29 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
                 </div>
               </div>
 
-              {/* Action Button (Online Quiz only — offline games have no inspect button) */}
+              {/* Action Link (Online Games only — hyperlink left empty until URL is added) */}
               {activity.type === 'online_quiz' && (
-                <button
-                  onClick={() => onLaunchActivity(activity)}
-                  className="w-full mt-2 py-2.5 rounded-xl bg-white/[0.05] hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white border border-white/10 hover:border-transparent text-gray-200 font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group-hover:shadow-lg group-hover:shadow-purple-600/20 active:scale-95"
-                >
-                  <Play className="w-3.5 h-3.5 text-pink-400 group-hover:text-white transition-colors" />
-                  <span>Launch Quiz Arena</span>
-                </button>
+                activity.href ? (
+                  <a
+                    href={activity.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full mt-2 py-2.5 rounded-xl bg-white/[0.05] hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white border border-white/10 hover:border-transparent text-gray-200 font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group-hover:shadow-lg group-hover:shadow-purple-600/20 active:scale-95"
+                  >
+                    <Play className="w-3.5 h-3.5 text-pink-400 group-hover:text-white transition-colors" />
+                    <span>Play {activity.title}</span>
+                  </a>
+                ) : (
+                  <a
+                    href=""
+                    onClick={(e) => e.preventDefault()}
+                    aria-disabled="true"
+                    className="w-full mt-2 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-gray-400 font-sans font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 cursor-not-allowed opacity-75"
+                  >
+                    <Play className="w-3.5 h-3.5 text-gray-500" />
+                    <span>Link Coming Soon</span>
+                  </a>
+                )
               )}
             </div>
           ))}
