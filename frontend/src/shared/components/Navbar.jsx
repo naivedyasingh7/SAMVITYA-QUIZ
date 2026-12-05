@@ -51,9 +51,11 @@ export function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
             className="flex items-center gap-2 text-white font-bold text-sm tracking-tight hover:opacity-90 transition-opacity min-w-0"
           >
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-purple-600 to-pink-500 flex items-center justify-center shadow-lg shadow-purple-500/20 text-white font-black text-xs shrink-0">
-              PZ
-            </div>
+            <img
+              src="/logo.svg"
+              alt="AIC VIT Bhopal"
+              className="w-8 h-8 rounded-full shadow-lg shadow-purple-500/20 shrink-0"
+            />
             <div className="flex flex-col min-w-0">
               <span className="font-extrabold text-xs sm:text-sm tracking-wider uppercase font-space bg-gradient-to-r from-white via-purple-200 to-pink-300 bg-clip-text text-transparent truncate">
                 Protocol Zero &apos;26

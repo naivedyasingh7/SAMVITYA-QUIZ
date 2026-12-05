@@ -127,9 +127,9 @@ export default function ParticipantDashboard() {
     };
 
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-6 sm:space-y-8">
         {/* Top Banner: Team Name & Aggregate Score */}
-        <div className="glass-surface rounded-3xl p-6 sm:p-8 border border-purple-500/25 shadow-2xl relative overflow-hidden">
+        <div className="glass-surface rounded-2xl sm:rounded-3xl p-4 sm:p-8 border border-purple-500/25 shadow-2xl relative overflow-hidden">
           <div className="absolute top-0 right-0 w-72 h-72 bg-gradient-to-br from-purple-600/15 to-indigo-600/10 rounded-full blur-3xl pointer-events-none" />
 
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
@@ -199,10 +199,10 @@ export default function ParticipantDashboard() {
                 Team Participants &amp; Live Activity
               </h3>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="w-full sm:w-auto flex flex-wrap items-center gap-2">
               <Link
                 to="/quiz-simulation?act=11111111-1111-1111-1111-111111111111"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold shadow-md"
               >
                 <PlayCircle className="w-4 h-4" />
                 <span>Play Online Quiz</span>

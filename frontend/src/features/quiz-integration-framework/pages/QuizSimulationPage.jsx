@@ -612,12 +612,12 @@ export default function QuizSimulationPage() {
 
                 {/* Step Navigation & Footer Hint */}
                 {!isAdminPaced && (
-                  <div className="flex items-center justify-between pt-3 border-t border-white/[0.06] text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-white/[0.06] text-xs">
                     <button
                       type="button"
                       disabled={activeQuestionIdx === 0}
                       onClick={() => goToQuestion(activeQuestionIdx - 1)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.07] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-1.5 rounded-md border border-white/10 bg-white/[0.03] text-slate-300 hover:text-white hover:bg-white/[0.07] disabled:opacity-30 disabled:pointer-events-none transition-colors w-full sm:w-auto"
                     >
                       <ChevronLeft className="w-3.5 h-3.5" />
                       <span>Previous</span>
@@ -628,18 +628,18 @@ export default function QuizSimulationPage() {
                         <button
                           type="button"
                           onClick={() => goToQuestion(activeQuestionIdx + 1)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20 transition-colors font-medium"
+                          className="inline-flex items-center justify-center gap-1 px-3.5 py-2.5 sm:py-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/10 text-indigo-200 hover:bg-indigo-500/20 transition-colors font-medium w-full sm:w-auto"
                         >
                           <span>Next Question</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                       ) : (
-                        <span className="text-[11px] font-mono text-slate-400">
+                        <span className="text-[11px] font-mono text-slate-400 text-center sm:text-right">
                           Answer within {timeLeft}s or question expires
                         </span>
                       )
                     ) : (
-                      <span className="text-[11px] font-mono text-emerald-300">
+                      <span className="text-[11px] font-mono text-emerald-300 text-center sm:text-right">
                         Final Question — Submit when ready
                       </span>
                     )}

@@ -174,14 +174,16 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
                 </div>
               </div>
 
-              {/* Action Button */}
-              <button
-                onClick={() => onLaunchActivity(activity)}
-                className="w-full mt-2 py-2.5 rounded-xl bg-white/[0.05] hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white border border-white/10 hover:border-transparent text-gray-200 font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group-hover:shadow-lg group-hover:shadow-purple-600/20 active:scale-95"
-              >
-                <Play className="w-3.5 h-3.5 text-pink-400 group-hover:text-white transition-colors" />
-                <span>{activity.type === 'online_quiz' ? 'Launch Quiz Simulator' : 'Inspect Booth Details'}</span>
-              </button>
+              {/* Action Button (Online Quiz only — offline games have no inspect button) */}
+              {activity.type === 'online_quiz' && (
+                <button
+                  onClick={() => onLaunchActivity(activity)}
+                  className="w-full mt-2 py-2.5 rounded-xl bg-white/[0.05] hover:bg-gradient-to-r hover:from-purple-600 hover:to-pink-600 hover:text-white border border-white/10 hover:border-transparent text-gray-200 font-sans font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 group-hover:shadow-lg group-hover:shadow-purple-600/20 active:scale-95"
+                >
+                  <Play className="w-3.5 h-3.5 text-pink-400 group-hover:text-white transition-colors" />
+                  <span>Launch Quiz Arena</span>
+                </button>
+              )}
             </div>
           ))}
         </div>
