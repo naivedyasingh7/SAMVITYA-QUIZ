@@ -23,7 +23,7 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
       category: 'Online Game',
       maxPoints: 100,
       duration: '10 Mins',
-      href: '',
+      href: 'https://prompt-engineerapi-production.up.railway.app/',
       description: 'Craft precision AI prompts to solve target tasks in minimum turns. Earn up to 100 points.',
       status: 'Online Arena #2'
     },
@@ -34,7 +34,7 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
       category: 'Online Game',
       maxPoints: 100,
       duration: '10 Mins',
-      href: '',
+      href: 'https://turninglens.netlify.app/',
       description: 'Distinguish human vs. machine intelligence and analyze AI outputs under time pressure. Earn up to 100 points.',
       status: 'Online Arena #3'
     },
