@@ -12,7 +12,7 @@ export function ActivitiesShowcase({ onLaunchActivity }) {
       category: 'Online Game',
       maxPoints: 100,
       duration: '10 Mins',
-      href: '',
+      href: 'https://vaultzero11.vercel.app/',
       description: 'Crack Vault Zero through multi-stage cyber & logic challenges. Top scorers earn up to 100 points.',
       status: 'Online Arena #1'
     },
